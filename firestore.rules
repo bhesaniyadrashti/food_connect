@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function userData() {
+      return get(userDocPath()).data;
+    }
+
+    function isNotBlocked() {
+      return hasUserDoc() && userData().isBlocked == false;
+    }
+
+    function isAdmin() {
+      return hasUserDoc() && userData().role == 'ADMIN' && userData().isBlocked == false;
+    }
+
+    function isDonor() {
+      return hasUserDoc() && userData().role == 'DONOR' && userData().isBlocked == false;
+    }
+
+    function isApprovedNgo() {
+      return hasUserDoc()
+        && userData().role == 'NGO'
+        && userData().isApproved == true
+        && userData().isBlocked == false;
+    }
+
+    function isReceiver() {
+      return hasUserDoc()
+        && userData().role == 'RECEIVER'
+        && userData().isBlocked == false;
+    }
+
+    function isCollector() {
+      return isApprovedNgo() || isReceiver();
+    }
+
+    // Users collection
+    match /users/{uid} {
+      // Authenticated users can read profiles (needed for Donor <-> NGO/Receiver contact details and self-profile)
+      allow read: if isSignedIn();
+
+      // Self-registration: only DONOR, NGO, or RECEIVER allowed (ADMIN must be created manually in Firestore)
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role in ['DONOR', 'NGO', 'RECEIVER']
+        && request.resource.data.isBlocked == false
+        && (
+          (request.resource.data.role in ['DONOR', 'RECEIVER'] && request.resource.data.isApproved == true)
+          || (request.resource.data.role == 'NGO' && request.resource.data.isApproved == false)
+        );
+
+      // Users can update only their own non-privileged profile/location/token fields; Admins have full write
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && request.auth.uid == uid
+        && isNotBlocked()
+        && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['uid', 'role', 'isApproved', 'isBlocked', 'ngoRejected', 'rejectionReason', 'createdAt'])
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // Donations collection
+    match /donations/{donationId} {
+      allow read: if isSignedIn() && isNotBlocked();
+
+      allow create: if isDonor()
+        && request.resource.data.donorId == request.auth.uid
+        && request.resource.data.status == 'Available';
+
+      allow update: if isAdmin()
+        || (
+          // Donor editing own Available donation
+          isDonor()
+          && resource.data.donorId == request.auth.uid
+          && resource.data.status == 'Available'
+          && request.resource.data.donorId == resource.data.donorId
+          && request.resource.data.acceptedBy == resource.data.acceptedBy
+          && request.resource.data.status in ['Available', 'Expired']
+        )
+        || (
+          // Donor rating NGO after Completed pickup
+          isDonor()
+          && resource.data.donorId == request.auth.uid
+          && resource.data.status == 'Completed'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ngoRating', 'ngoReview'])
+        )
+        || (
+          // Approved NGO or Receiver accepting an Available donation
+          isCollector()
+          && resource.data.status == 'Available'
+          && request.resource.data.status == 'Accepted'
+          && request.resource.data.acceptedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedBy'])
+        )
+        || (
+          // Assigned NGO or Receiver advancing pickup status
+          isCollector()
+          && resource.data.acceptedBy == request.auth.uid
+          && request.resource.data.acceptedBy == request.auth.uid
+          && request.resource.data.status in ['Picked Up', 'Completed', 'Cancelled']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        );
+
+      allow delete: if isAdmin()
+        || (isDonor() && resource.data.donorId == request.auth.uid && resource.data.status == 'Available');
+    }
+
+    // Notifications collection (created by Cloud Functions via Admin SDK)
+    match /notifications/{notificationId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+      allow create, delete: if isAdmin();
+    }
+
+    // Reports / Complaints collection
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+        && isNotBlocked()
+        && request.resource.data.userId == request.auth.uid;
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // Admin Broadcasts collection (triggers Cloud Function `onBroadcastCreated`)
+    match /broadcasts/{broadcastId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

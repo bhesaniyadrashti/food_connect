@@ -1,0 +1,396 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FoodConnect</string>
+    <string name="app_tagline">Share Surplus. Nourish Lives.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get Started</string>
+    <string name="onboarding_title_1">Share Surplus Food</string>
+    <string name="onboarding_desc_1">Restaurants, hotels, events, and individuals can post excess fresh food in seconds instead of letting it go to waste.</string>
+    <string name="onboarding_title_2">Connect With Verified NGOs</string>
+    <string name="onboarding_desc_2">Nearby verified NGOs and food rescue teams get notified instantly and coordinate safe, timely pickups.</string>
+    <string name="onboarding_title_3">Track Every Meal Saved</string>
+    <string name="onboarding_desc_3">Follow live pickup status from kitchen to community and measure your positive impact with every donation.</string>
+
+    <!-- Auth Common -->
+    <string name="login_title">Welcome Back</string>
+    <string name="login_subtitle">Sign in to continue sharing meals</string>
+    <string name="register_title">Create Account</string>
+    <string name="register_subtitle">Join FoodConnect as a Donor, NGO, or Receiver</string>
+    <string name="forgot_password_title">Reset Password</string>
+    <string name="forgot_password_subtitle">Enter your registered email and we will send a password reset link.</string>
+
+    <!-- Form Labels & Hints -->
+    <string name="hint_full_name">Full Name</string>
+    <string name="hint_email">Email Address</string>
+    <string name="hint_phone">Phone Number (10 digits)</string>
+    <string name="hint_address">Address</string>
+    <string name="hint_password">Password</string>
+    <string name="hint_confirm_password">Confirm Password</string>
+    <string name="hint_reg_no">NGO Registration Number</string>
+
+    <!-- Role Selection -->
+    <string name="label_select_role">Select Your Account Role</string>
+    <string name="role_donor_title">Donor</string>
+    <string name="role_donor_desc">Share surplus food</string>
+    <string name="role_ngo_title">NGO</string>
+    <string name="role_ngo_desc">Verified organization</string>
+    <string name="role_receiver_title">Receiver</string>
+    <string name="role_receiver_desc">Individual / community</string>
+
+    <!-- NGO Verification Upload -->
+    <string name="label_ngo_verification">NGO Verification Details</string>
+    <string name="btn_upload_certificate">Upload Registration Certificate</string>
+    <string name="btn_change_certificate">Change Certificate Image</string>
+    <string name="label_certificate_selected">Certificate image attached</string>
+    <string name="choose_image_source">Select Image Source</string>
+    <string name="source_camera">Take Photo with Camera</string>
+    <string name="source_gallery">Choose from Gallery</string>
+
+    <!-- Buttons & Links -->
+    <string name="btn_login">Sign In</string>
+    <string name="btn_register">Create Account</string>
+    <string name="btn_send_reset_link">Send Reset Link</string>
+    <string name="btn_back_to_login">Back to Sign In</string>
+    <string name="btn_forgot_password">Forgot Password?</string>
+    <string name="prompt_no_account">Don\'t have an account? </string>
+    <string name="action_sign_up">Sign Up</string>
+    <string name="prompt_have_account">Already have an account? </string>
+    <string name="action_sign_in">Sign In</string>
+    <string name="btn_logout">Log Out</string>
+    <string name="btn_refresh_status">Refresh Status</string>
+    <string name="btn_resend_verification">Resend Email</string>
+
+    <!-- Validations -->
+    <string name="error_name_required">Full name is required</string>
+    <string name="error_name_min">Name must be at least 3 characters</string>
+    <string name="error_name_invalid">Name can only contain letters and spaces</string>
+    <string name="error_email_required">Email address is required</string>
+    <string name="error_email_invalid">Enter a valid email address</string>
+    <string name="error_phone_required">Phone number is required</string>
+    <string name="error_phone_invalid">Enter a valid 10-digit phone number starting with 6–9</string>
+    <string name="error_password_required">Password is required</string>
+    <string name="error_password_weak">Password must be 8+ chars with uppercase, lowercase, number, and special character</string>
+    <string name="error_confirm_password_required">Please confirm your password</string>
+    <string name="error_password_mismatch">Passwords do not match</string>
+    <string name="error_role_required">Please select a role (Donor, NGO, or Receiver)</string>
+    <string name="error_reg_no_required">NGO registration number is required</string>
+    <string name="error_certificate_required">Please upload your NGO registration certificate image</string>
+
+    <!-- Network & Feedback -->
+    <string name="error_no_internet">No internet connection. Please check your network and try again.</string>
+    <string name="error_email_not_verified">Please verify your email address before signing in. Check your inbox or spam folder.</string>
+    <string name="error_account_blocked">Your account has been blocked by the administrator. Please contact support.</string>
+    <string name="error_profile_missing">User profile not found in database. Please contact administrator.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_permission_denied">Permission is required to access camera or photos.</string>
+    <string name="loading_please_wait">Please wait…</string>
+    <string name="loading_signing_in">Signing in…</string>
+    <string name="loading_creating_account">Creating account…</string>
+    <string name="loading_sending_reset">Sending reset link…</string>
+    <string name="msg_register_success">Account created! A verification email has been sent. Verify your email before signing in.</string>
+    <string name="msg_verification_sent">Verification email sent. Please check your inbox.</string>
+    <string name="msg_reset_email_sent">Password reset link sent to your email address.</string>
+    <string name="msg_logout_confirm_title">Log Out</string>
+    <string name="msg_logout_confirm_body">Are you sure you want to log out of FoodConnect?</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_open_settings">Open Settings</string>
+
+    <!-- Validation Strings for Profile, Donation, Permissions, Reports -->
+    <string name="error_address_required">Address is required</string>
+    <string name="error_address_short">Please enter a complete address (at least 5 characters)</string>
+    <string name="error_donation_title_required">Food title is required</string>
+    <string name="error_donation_title_short">Food title must be at least 3 characters</string>
+    <string name="error_donation_desc_required">Food description is required</string>
+    <string name="error_quantity_required">Quantity (people served) is required</string>
+    <string name="error_quantity_positive">Quantity must be greater than 0</string>
+    <string name="error_packed_time_required">Packed time is required</string>
+    <string name="error_expiry_time_required">Expiry time is required</string>
+    <string name="error_expiry_future">Expiry time must be in the future</string>
+    <string name="error_expiry_after_packed">Expiry time must be after packed time</string>
+    <string name="error_report_empty">Please describe your issue or feedback</string>
+    <string name="error_current_password_required">Current password is required</string>
+    <string name="error_new_password_same">New password must be different from current password</string>
+    <string name="permission_camera_title">Camera Permission Needed</string>
+    <string name="permission_camera_rationale">Camera permission is needed to capture photos. Enable it in Settings.</string>
+    <string name="permission_location_title">Location Permission Needed</string>
+    <string name="permission_location_rationale">Location permission is required to pick pickup locations and discover nearby food donations.</string>
+
+    <!-- Profile & Change Password -->
+    <string name="title_profile">My Profile</string>
+    <string name="title_change_password">Change Password</string>
+    <string name="subtitle_change_password">Verify your current password and choose a strong new password.</string>
+    <string name="hint_current_password">Current Password</string>
+    <string name="hint_new_password">New Password</string>
+    <string name="hint_confirm_new_password">Confirm New Password</string>
+    <string name="btn_save_profile">Save Changes</string>
+    <string name="btn_change_password">Change Password</string>
+    <string name="btn_update_password">Update Password</string>
+    <string name="btn_report_issue">Report an Issue / Feedback</string>
+    <string name="btn_edit_profile">My Profile</string>
+    <string name="label_account_status_verified">Verified Account</string>
+    <string name="label_ngo_reg_format">Reg. No: %1$s</string>
+    <string name="loading_updating_profile">Updating profile…</string>
+    <string name="loading_updating_password">Updating password…</string>
+    <string name="loading_submitting_report">Submitting report…</string>
+    <string name="msg_profile_updated">Profile updated successfully</string>
+    <string name="msg_password_updated">Password updated successfully</string>
+    <string name="msg_report_submitted">Thank you! Your report has been sent to the admin team.</string>
+    <string name="dialog_report_title">Report an Issue</string>
+    <string name="hint_report_message">Describe the issue, concern, or feedback</string>
+    <string name="btn_submit">Submit</string>
+    <string name="cd_profile_photo">Profile photo</string>
+    <string name="cd_change_photo">Change profile photo</string>
+
+    <!-- Donor Module -->
+    <string name="nav_donations">Donations</string>
+    <string name="nav_history">History</string>
+    <string name="nav_profile">Profile</string>
+    <string name="tab_active">Active</string>
+    <string name="tab_completed">Completed</string>
+    <string name="tab_expired">Expired</string>
+    <string name="fab_add_donation">Add Donation</string>
+    <string name="title_add_donation">Post Food Donation</string>
+    <string name="title_edit_donation">Edit Donation</string>
+    <string name="title_donation_details">Donation Details</string>
+    <string name="hint_food_title">Food Title (e.g., Veg Biryani &amp; Curry)</string>
+    <string name="hint_food_description">Description (items, packaging, allergens)</string>
+    <string name="hint_quantity_serves">Servings (number of people)</string>
+    <string name="label_food_type">Food Type</string>
+    <string name="food_type_veg">Veg</string>
+    <string name="food_type_non_veg">Non-Veg</string>
+    <string name="label_packed_time">Packed Time</string>
+    <string name="label_expiry_time">Best Before / Expiry Time</string>
+    <string name="btn_select_time">Select Date &amp; Time</string>
+    <string name="hint_pickup_address">Pickup Address</string>
+    <string name="btn_use_current_location">Use Current Location</string>
+    <string name="btn_pick_on_map">Pick on Map</string>
+    <string name="btn_upload_food_photo">Upload Food Photo (Optional)</string>
+    <string name="btn_change_food_photo">Change Food Photo</string>
+    <string name="btn_post_donation">Post Donation</string>
+    <string name="btn_update_donation">Update Donation</string>
+    <string name="btn_edit">Edit</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_rate_ngo">Rate NGO</string>
+    <string name="btn_call_ngo">Call NGO</string>
+    <string name="label_accepted_ngo">Accepted By NGO</string>
+    <string name="label_your_rating">Your NGO Rating</string>
+    <string name="label_serves_format">Serves %1$d people</string>
+    <string name="label_packed_format">Packed: %1$s</string>
+    <string name="label_expiry_format">Expires: %1$s</string>
+    <string name="label_location_coords_format">Location set (%1$.5f, %2$.5f)</string>
+    <string name="empty_donations_active">No active donations yet.\nTap + to share surplus food!</string>
+    <string name="empty_donations_completed">No completed donations yet.</string>
+    <string name="empty_donations_expired">No expired or cancelled donations.</string>
+    <string name="empty_donor_history">No donation history yet.</string>
+    <string name="error_food_photo_required">Please upload a photo of the food</string>
+    <string name="error_location_required">Please set a pickup location (GPS or Map)</string>
+    <string name="error_rating_required">Please select at least 1 star</string>
+    <string name="msg_donation_posted">Donation posted successfully!</string>
+    <string name="msg_donation_updated">Donation updated successfully!</string>
+    <string name="msg_donation_deleted">Donation deleted.</string>
+    <string name="msg_ngo_rated">Thank you for rating the NGO!</string>
+    <string name="msg_location_fetched">Current pickup location captured</string>
+    <string name="msg_location_fetch_failed">Unable to fetch GPS location. Try again or enter address manually.</string>
+    <string name="dialog_delete_donation_title">Delete Donation</string>
+    <string name="dialog_delete_donation_body">Are you sure you want to delete this donation? This action cannot be undone.</string>
+    <string name="dialog_rate_ngo_title">Rate NGO Service</string>
+    <string name="hint_ngo_review">Share optional feedback about the pickup experience</string>
+    <string name="loading_posting_donation">Posting donation…</string>
+    <string name="loading_updating_donation">Updating donation…</string>
+    <string name="loading_deleting_donation">Deleting donation…</string>
+    <string name="loading_fetching_location">Getting current location…</string>
+    <string name="cd_food_photo">Food donation photo</string>
+
+    <!-- Maps Module -->
+    <string name="title_pick_location">Pick Pickup Location</string>
+    <string name="hint_search_address">Search area, landmark, or address</string>
+    <string name="btn_confirm_location">Confirm Location</string>
+    <string name="msg_drag_marker_hint">Tap anywhere or drag the pin to set exact pickup spot</string>
+    <string name="msg_fetching_address">Resolving address…</string>
+    <string name="msg_address_not_found">Location not found. Try a broader search or drag the pin.</string>
+    <string name="msg_pick_location_first">Please select a location on the map first</string>
+    <string name="btn_navigate">Navigate</string>
+    <string name="btn_view_details">View Details</string>
+    <string name="cd_my_location">Center on my location</string>
+    <string name="cd_search_address">Search address</string>
+    <string name="cd_close_preview">Close preview</string>
+
+    <!-- NGO Module -->
+    <string name="nav_nearby">Nearby</string>
+    <string name="nav_my_pickups">My Pickups</string>
+    <string name="tab_active_pickups">Active Pickups</string>
+    <string name="tab_pickup_history">History</string>
+    <string name="btn_list_view">List</string>
+    <string name="btn_map_view">Map</string>
+    <string name="btn_filters">Filters</string>
+    <string name="title_filter_donations">Filter Donations</string>
+    <string name="filter_distance">Maximum Distance</string>
+    <string name="filter_food_type">Food Type</string>
+    <string name="filter_expiry">Expires Within</string>
+    <string name="filter_any">Any</string>
+    <string name="filter_5km">5 km</string>
+    <string name="filter_10km">10 km</string>
+    <string name="filter_25km">25 km</string>
+    <string name="filter_3h">3 hours</string>
+    <string name="filter_6h">6 hours</string>
+    <string name="filter_12h">12 hours</string>
+    <string name="btn_apply_filters">Apply</string>
+    <string name="btn_clear_filters">Reset</string>
+    <string name="empty_nearby_donations">No available donations match your filters nearby.</string>
+    <string name="empty_active_pickups">No active pickups.\nBrowse Nearby donations to accept food!</string>
+    <string name="empty_pickup_history">No completed or past pickups yet.</string>
+    <string name="label_donor_details">Donor Contact</string>
+    <string name="btn_call_donor">Call Donor</string>
+    <string name="btn_accept_donation">Accept Donation</string>
+    <string name="btn_mark_picked_up">Mark as Picked Up</string>
+    <string name="btn_mark_completed">Mark as Completed</string>
+    <string name="btn_cancel_pickup">Cancel Pickup</string>
+    <string name="dialog_accept_title">Accept Donation?</string>
+    <string name="dialog_accept_body">Confirm that your NGO will pick up this food before it expires.</string>
+    <string name="dialog_cancel_pickup_title">Cancel Pickup?</string>
+    <string name="dialog_cancel_pickup_body">Are you sure you want to cancel this accepted pickup?</string>
+    <string name="msg_donation_accepted">Donation accepted! Navigate to donor for pickup.</string>
+    <string name="msg_marked_picked_up">Status updated to Picked Up.</string>
+    <string name="msg_marked_completed">Donation marked Completed. Thank you for rescuing food!</string>
+    <string name="msg_pickup_cancelled">Pickup cancelled.</string>
+    <string name="error_already_accepted">Sorry, another NGO just accepted this donation.</string>
+    <string name="error_donation_expired">This donation has already expired.</string>
+    <string name="loading_updating_status">Updating status…</string>
+
+    <!-- Notifications Module -->
+    <string name="title_notifications">Notifications</string>
+    <string name="notification_channel_name">FoodConnect Alerts</string>
+    <string name="notification_channel_desc">Updates about nearby donations, pickups, approvals, and announcements.</string>
+    <string name="action_mark_all_read">Mark all read</string>
+    <string name="empty_notifications">No notifications yet.\nUpdates about donations and pickups will appear here.</string>
+    <string name="msg_notification_permission_denied">Notifications disabled. Enable them in Settings to receive food alerts.</string>
+    <string name="menu_notifications">Notifications</string>
+
+    <!-- Pending Approval / Rejected / Blocked Screen -->
+    <string name="pending_title">Verification Pending</string>
+    <string name="pending_subtitle">Your NGO account is under review by our administrator. You will be able to access the NGO dashboard once approved.</string>
+    <string name="rejected_title">Verification Rejected</string>
+    <string name="rejected_subtitle_default">Your NGO registration was rejected by the administrator. Please contact support or update your details.</string>
+    <string name="rejected_reason_format">Reason: %1$s</string>
+    <string name="blocked_title">Account Suspended</string>
+    <string name="blocked_subtitle">Your account has been blocked by the FoodConnect administrator. Please reach out to support for assistance.</string>
+    <string name="msg_still_pending">Your NGO account is still awaiting admin approval.</string>
+
+    <!-- Admin Module -->
+    <string name="admin_dashboard_title">Admin Dashboard</string>
+    <string name="nav_admin_overview">Overview</string>
+    <string name="nav_admin_ngo_approvals">NGO Approvals</string>
+    <string name="nav_admin_users">Manage Users</string>
+    <string name="nav_admin_donations">All Donations</string>
+    <string name="nav_admin_broadcast">Send Broadcast</string>
+    <string name="nav_admin_reports">User Reports</string>
+    <string name="admin_drawer_subtitle">System Administrator</string>
+
+    <!-- Admin Overview Stats -->
+    <string name="stat_zero">0</string>
+    <string name="admin_stats_heading">Platform Overview</string>
+    <string name="stat_total_users">Total Users</string>
+    <string name="stat_donors">Donors</string>
+    <string name="stat_ngos">Approved NGOs</string>
+    <string name="stat_total_donations">Total Donations</string>
+    <string name="stat_completed_donations">Completed</string>
+    <string name="stat_pending_donations">Active / Pending</string>
+    <string name="admin_pending_ngos_banner_format">%1$d NGO registration(s) awaiting review</string>
+    <string name="admin_no_pending_ngos">All NGO registrations are up to date</string>
+    <string name="admin_quick_actions">Quick Actions</string>
+    <string name="btn_review_ngos">Review NGOs</string>
+    <string name="btn_send_broadcast">Broadcast</string>
+
+    <!-- Admin NGO Approvals -->
+    <string name="tab_pending">Pending</string>
+    <string name="tab_approved">Approved</string>
+    <string name="tab_rejected">Rejected</string>
+    <string name="btn_approve">Approve</string>
+    <string name="btn_reject">Reject</string>
+    <string name="btn_view_certificate">View Certificate</string>
+    <string name="title_certificate_preview">NGO Certificate</string>
+    <string name="dialog_approve_ngo_title">Approve NGO?</string>
+    <string name="dialog_approve_ngo_body">Allow %1$s to access the NGO dashboard and accept food donations?</string>
+    <string name="dialog_reject_ngo_title">Reject NGO Registration</string>
+    <string name="hint_rejection_reason">Reason for rejection (sent to NGO)</string>
+    <string name="error_rejection_reason_required">Please enter a rejection reason</string>
+    <string name="msg_ngo_approved">NGO approved successfully</string>
+    <string name="msg_ngo_rejected">NGO registration rejected</string>
+    <string name="empty_admin_ngos">No NGO registrations in this category.</string>
+    <string name="status_pending">Pending</string>
+    <string name="status_approved">Approved</string>
+    <string name="status_rejected">Rejected</string>
+    <string name="status_blocked">Blocked</string>
+    <string name="status_available">Available</string>
+    <string name="status_accepted">Accepted</string>
+    <string name="status_picked_up">Picked Up</string>
+    <string name="cd_ngo_certificate">NGO registration certificate</string>
+
+    <!-- Admin Users -->
+    <string name="hint_search_users">Search by name, email, or phone</string>
+    <string name="filter_all">All</string>
+    <string name="filter_donors">Donors</string>
+    <string name="filter_ngos">NGOs</string>
+    <string name="filter_receivers">Receivers</string>
+    <string name="filter_blocked">Blocked</string>
+    <string name="btn_block">Block</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="dialog_block_user_title">Block User?</string>
+    <string name="dialog_block_user_body">Block %1$s from accessing FoodConnect?</string>
+    <string name="dialog_unblock_user_title">Unblock User?</string>
+    <string name="dialog_unblock_user_body">Restore FoodConnect access for %1$s?</string>
+    <string name="dialog_delete_user_title">Delete User?</string>
+    <string name="dialog_delete_user_body">Permanently remove %1$s\'s profile from FoodConnect? This cannot be undone.</string>
+    <string name="msg_user_blocked">User blocked</string>
+    <string name="msg_user_unblocked">User unblocked</string>
+    <string name="msg_user_deleted">User deleted</string>
+    <string name="empty_admin_users">No users match the selected filter.</string>
+    <string name="label_you_badge">You</string>
+
+    <!-- Admin Donations -->
+    <string name="empty_admin_donations">No donations found for this status.</string>
+    <string name="btn_mark_cancelled">Cancel Donation</string>
+    <string name="dialog_admin_cancel_donation_title">Cancel Donation?</string>
+    <string name="dialog_admin_cancel_donation_body">Mark "%1$s" as Cancelled?</string>
+    <string name="msg_donation_cancelled_admin">Donation marked as Cancelled</string>
+    <string name="label_donor_format">Donor: %1$s</string>
+    <string name="label_unknown_user">Unknown User</string>
+
+    <!-- Admin Broadcast -->
+    <string name="broadcast_heading">Send Push &amp; In-App Broadcast</string>
+    <string name="broadcast_subtitle">Deliver an announcement notification to all active users or a specific role group.</string>
+    <string name="label_broadcast_target">Target Audience</string>
+    <string name="target_all_users">All Users</string>
+    <string name="target_donors_only">Only Donors</string>
+    <string name="target_ngos_only">Only NGOs</string>
+    <string name="target_receivers_only">Only Receivers</string>
+    <string name="hint_broadcast_title">Notification Title</string>
+    <string name="hint_broadcast_message">Announcement Message</string>
+    <string name="btn_send_broadcast_now">Send Broadcast</string>
+    <string name="error_broadcast_title_required">Broadcast title is required</string>
+    <string name="error_broadcast_message_required">Broadcast message is required</string>
+    <string name="dialog_confirm_broadcast_title">Send Broadcast?</string>
+    <string name="dialog_confirm_broadcast_body">Send this notification to %1$s?</string>
+    <string name="msg_broadcast_sent">Broadcast queued for delivery!</string>
+    <string name="loading_sending_broadcast">Sending broadcast…</string>
+
+    <!-- Admin Reports -->
+    <string name="empty_admin_reports">No user reports or complaints right now.</string>
+    <string name="btn_resolve_report">Resolve</string>
+    <string name="dialog_resolve_report_title">Resolve Report?</string>
+    <string name="dialog_resolve_report_body">Mark this report as resolved and remove it from the queue?</string>
+    <string name="msg_report_resolved">Report marked resolved</string>
+
+    <!-- Dashboard Shells -->
+    <string name="donor_dashboard_title">Donor Dashboard</string>
+    <string name="ngo_dashboard_title">NGO Dashboard</string>
+    <string name="receiver_dashboard_title">Receiver Dashboard</string>
+    <string name="label_receiver_role">Individual / Community Receiver</string>
+    <string name="welcome_user_format">Welcome, %1$s!</string>
+    <string name="role_badge_format">Signed in as %1$s</string>
+    <string name="module_shell_note">Module 1 setup complete. Full dashboard features will be enabled as subsequent modules are installed.</string>
+</resources>

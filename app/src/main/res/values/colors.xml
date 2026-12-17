@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material 3 Green + White Food Charity Palette -->
+    <color name="md_theme_primary">#2E7D32</color>
+    <color name="md_theme_onPrimary">#FFFFFF</color>
+    <color name="md_theme_primaryContainer">#C8E6C9</color>
+    <color name="md_theme_onPrimaryContainer">#0B3B10</color>
+
+    <color name="md_theme_secondary">#43A047</color>
+    <color name="md_theme_onSecondary">#FFFFFF</color>
+    <color name="md_theme_secondaryContainer">#E8F5E9</color>
+    <color name="md_theme_onSecondaryContainer">#1B5E20</color>
+
+    <color name="md_theme_tertiary">#F57C00</color>
+    <color name="md_theme_onTertiary">#FFFFFF</color>
+
+    <color name="md_theme_background">#F6FAF6</color>
+    <color name="md_theme_onBackground">#191C19</color>
+    <color name="md_theme_surface">#FFFFFF</color>
+    <color name="md_theme_onSurface">#191C19</color>
+    <color name="md_theme_surfaceVariant">#EEF4EE</color>
+    <color name="md_theme_onSurfaceVariant">#414941</color>
+    <color name="md_theme_outline">#C1C9BF</color>
+
+    <color name="md_theme_error">#C62828</color>
+    <color name="md_theme_onError">#FFFFFF</color>
+
+    <!-- Semantic & Status Colors -->
+    <color name="color_text_primary">#1A211A</color>
+    <color name="color_text_secondary">#5A655A</color>
+    <color name="color_divider">#E0E8E0</color>
+    <color name="color_white">#FFFFFF</color>
+    <color name="color_dot_inactive">#C8D8C8</color>
+
+    <color name="status_available">#2E7D32</color>
+    <color name="status_accepted">#1565C0</color>
+    <color name="status_picked_up">#EF6C00</color>
+    <color name="status_completed">#1B5E20</color>
+    <color name="status_expired">#757575</color>
+    <color name="status_cancelled">#C62828</color>
+    <color name="warning_bg">#FFF8E1</color>
+    <color name="warning_text">#E65100</color>
+</resources>

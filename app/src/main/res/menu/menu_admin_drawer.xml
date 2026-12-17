@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/nav_admin_overview"
+            android:icon="@drawable/ic_dashboard"
+            android:title="@string/nav_admin_overview" />
+        <item
+            android:id="@+id/nav_admin_ngo_approvals"
+            android:icon="@drawable/ic_verified"
+            android:title="@string/nav_admin_ngo_approvals" />
+        <item
+            android:id="@+id/nav_admin_users"
+            android:icon="@drawable/ic_person"
+            android:title="@string/nav_admin_users" />
+        <item
+            android:id="@+id/nav_admin_donations"
+            android:icon="@drawable/ic_pickup"
+            android:title="@string/nav_admin_donations" />
+        <item
+            android:id="@+id/nav_admin_broadcast"
+            android:icon="@drawable/ic_broadcast"
+            android:title="@string/nav_admin_broadcast" />
+        <item
+            android:id="@+id/nav_admin_reports"
+            android:icon="@drawable/ic_report"
+            android:title="@string/nav_admin_reports" />
+        <item
+            android:id="@+id/nav_admin_profile"
+            android:icon="@drawable/ic_person"
+            android:title="@string/nav_profile" />
+    </group>
+
+    <item android:title="@string/btn_logout">
+        <menu>
+            <item
+                android:id="@+id/nav_admin_logout"
+                android:icon="@drawable/ic_logout"
+                android:title="@string/btn_logout" />
+        </menu>
+    </item>
+
+</menu>

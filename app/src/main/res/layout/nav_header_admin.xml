@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/md_theme_primary"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/spacing_md"
+    android:paddingTop="36dp"
+    android:paddingBottom="@dimen/spacing_lg">
+
+    <ImageView
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/ic_food_logo" />
+
+    <TextView
+        android:id="@+id/tvHeaderAdminName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:fontFamily="sans-serif-bold"
+        android:text="@string/admin_dashboard_title"
+        android:textColor="@color/md_theme_onPrimary"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/tvHeaderAdminEmail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="@string/admin_drawer_subtitle"
+        android:textColor="@color/md_theme_primaryContainer"
+        android:textSize="13sp" />
+
+</LinearLayout>
