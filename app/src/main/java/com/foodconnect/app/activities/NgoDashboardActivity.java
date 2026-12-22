@@ -13,6 +13,7 @@ import com.foodconnect.app.databinding.ActivityNgoDashboardBinding;
 import com.foodconnect.app.fragments.NgoNearbyFragment;
 import com.foodconnect.app.fragments.NgoPickupsFragment;
 import com.foodconnect.app.fragments.ProfileFragment;
+import com.foodconnect.app.services.ExpiryMonitorJobService;
 import com.foodconnect.app.utils.Constants;
 import com.foodconnect.app.utils.NotificationHelper;
 import com.foodconnect.app.utils.PreferenceManager;
@@ -42,6 +43,7 @@ public class NgoDashboardActivity extends AppCompatActivity {
 
         NotificationHelper.initDashboardNotifications(
                 this, binding.toolbar, notificationPermissionLauncher);
+        ExpiryMonitorJobService.schedulePeriodicCheck(this);
 
         if (savedInstanceState != null) {
             selectedNavItemId = savedInstanceState.getInt(STATE_SELECTED_NAV, R.id.nav_ngo_nearby);

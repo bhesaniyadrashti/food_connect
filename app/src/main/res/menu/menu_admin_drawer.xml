@@ -7,9 +7,17 @@
             android:icon="@drawable/ic_dashboard"
             android:title="@string/nav_admin_overview" />
         <item
+            android:id="@+id/nav_admin_impact"
+            android:icon="@drawable/ic_leaderboard"
+            android:title="@string/nav_admin_impact" />
+        <item
             android:id="@+id/nav_admin_ngo_approvals"
             android:icon="@drawable/ic_verified"
             android:title="@string/nav_admin_ngo_approvals" />
+        <item
+            android:id="@+id/nav_admin_verifications"
+            android:icon="@drawable/ic_verified"
+            android:title="@string/nav_admin_verifications" />
         <item
             android:id="@+id/nav_admin_users"
             android:icon="@drawable/ic_person"
@@ -19,6 +27,10 @@
             android:icon="@drawable/ic_pickup"
             android:title="@string/nav_admin_donations" />
         <item
+            android:id="@+id/nav_admin_requests_reviews"
+            android:icon="@drawable/ic_leaderboard"
+            android:title="@string/nav_admin_requests_reviews" />
+        <item
             android:id="@+id/nav_admin_broadcast"
             android:icon="@drawable/ic_broadcast"
             android:title="@string/nav_admin_broadcast" />
@@ -26,6 +38,10 @@
             android:id="@+id/nav_admin_reports"
             android:icon="@drawable/ic_report"
             android:title="@string/nav_admin_reports" />
+        <item
+            android:id="@+id/nav_admin_demo_data"
+            android:icon="@drawable/ic_add"
+            android:title="@string/nav_admin_demo_data" />
         <item
             android:id="@+id/nav_admin_profile"
             android:icon="@drawable/ic_person"

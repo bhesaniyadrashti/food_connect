@@ -12,20 +12,27 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.Glide;
 import com.foodconnect.app.R;
+import com.foodconnect.app.adapters.FoodRequestAdapter;
 import com.foodconnect.app.databinding.ActivityNgoDonationDetailBinding;
+import com.foodconnect.app.databinding.DialogRequestFoodBinding;
 import com.foodconnect.app.models.Donation;
+import com.foodconnect.app.models.FoodRequest;
 import com.foodconnect.app.models.User;
-import com.foodconnect.app.repositories.NgoRepository;
+import com.foodconnect.app.repositories.ReviewRepository;
 import com.foodconnect.app.utils.Constants;
 import com.foodconnect.app.utils.DateUtil;
 import com.foodconnect.app.utils.DialogUtil;
 import com.foodconnect.app.utils.DonationStatusUtil;
+import com.foodconnect.app.utils.DonorActionHelper;
 import com.foodconnect.app.utils.MapUtil;
 import com.foodconnect.app.utils.NetworkUtil;
+import com.foodconnect.app.utils.RequestActionHelper;
 import com.foodconnect.app.utils.Resource;
+import com.foodconnect.app.viewmodels.FoodRequestViewModel;
 import com.foodconnect.app.viewmodels.NgoViewModel;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
@@ -38,16 +45,22 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * Donation detail screen for NGOs featuring photo, map preview, donor contact,
- * atomic Accept Donation transaction, status progression, and Google Maps navigation.
+ * Donation detail screen for NGOs and Receivers featuring photo, map preview, donor identity/contact,
+ * remaining quantity breakdown, Request Food (All / Specific Quantity), and request status tracking.
  */
-public class NgoDonationDetailActivity extends AppCompatActivity implements OnMapReadyCallback {
+public class NgoDonationDetailActivity extends AppCompatActivity
+        implements OnMapReadyCallback, FoodRequestAdapter.OnRequestActionListener {
 
     private ActivityNgoDonationDetailBinding binding;
     private NgoViewModel ngoViewModel;
+    private FoodRequestViewModel foodRequestViewModel;
+    private ReviewRepository reviewRepository;
+    private FoodRequestAdapter myRequestsAdapter;
     private AlertDialog loadingDialog;
     private GoogleMap googleMap;
 
@@ -71,8 +84,14 @@ public class NgoDonationDetailActivity extends AppCompatActivity implements OnMa
         }
 
         ngoViewModel = new ViewModelProvider(this).get(NgoViewModel.class);
+        foodRequestViewModel = new ViewModelProvider(this).get(FoodRequestViewModel.class);
+        reviewRepository = new ReviewRepository();
         loadingDialog = DialogUtil.createLoadingDialog(this, getString(R.string.loading_please_wait));
         binding.toolbar.setNavigationOnClickListener(v -> finish());
+
+        myRequestsAdapter = new FoodRequestAdapter(false, this);
+        binding.recyclerMyDonationRequests.setLayoutManager(new LinearLayoutManager(this));
+        binding.recyclerMyDonationRequests.setAdapter(myRequestsAdapter);
 
         SupportMapFragment mapFragment = (SupportMapFragment)
                 getSupportFragmentManager().findFragmentById(R.id.detailMapFragment);
@@ -82,6 +101,7 @@ public class NgoDonationDetailActivity extends AppCompatActivity implements OnMa
 
         setupButtonListeners();
         loadDonationDetails();
+        observeMyRequestsForDonation();
     }
 
     private void setupButtonListeners() {
@@ -92,12 +112,7 @@ public class NgoDonationDetailActivity extends AppCompatActivity implements OnMa
             }
         });
 
-        DialogUtil.setSafeOnClickListener(binding.btnAcceptDonation, v -> confirmAcceptDonation());
-        DialogUtil.setSafeOnClickListener(binding.btnMarkPickedUp, v ->
-                transitionStatus(Constants.STATUS_ACCEPTED, Constants.STATUS_PICKED_UP, R.string.msg_marked_picked_up));
-        DialogUtil.setSafeOnClickListener(binding.btnMarkCompleted, v ->
-                transitionStatus(Constants.STATUS_PICKED_UP, Constants.STATUS_COMPLETED, R.string.msg_marked_completed));
-        DialogUtil.setSafeOnClickListener(binding.btnCancelPickup, v -> confirmCancelPickup());
+        DialogUtil.setSafeOnClickListener(binding.btnRequestFood, v -> showRequestFoodDialog());
     }
 
     @Override
@@ -105,6 +120,8 @@ public class NgoDonationDetailActivity extends AppCompatActivity implements OnMa
         this.googleMap = map;
         googleMap.getUiSettings().setScrollGesturesEnabled(false);
         googleMap.getUiSettings().setZoomControlsEnabled(true);
+        googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(
+                MapUtil.getIndiaCenter(), MapUtil.INDIA_OVERVIEW_ZOOM));
         renderDonationMarker();
     }
 
@@ -128,6 +145,23 @@ public class NgoDonationDetailActivity extends AppCompatActivity implements OnMa
         });
     }
 
+    private void observeMyRequestsForDonation() {
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        String uid = currentUser != null ? currentUser.getUid() : "";
+        foodRequestViewModel.getRequestsForDonation(donationId).observe(this, res -> {
+            if (res.status == Resource.Status.SUCCESS && res.data != null) {
+                List<FoodRequest> mine = new ArrayList<>();
+                for (FoodRequest r : res.data) {
+                    if (uid.equals(r.getRequesterId())) {
+                        mine.add(r);
+                    }
+                }
+                myRequestsAdapter.submitList(mine);
+                binding.recyclerMyDonationRequests.setVisibility(mine.isEmpty() ? View.GONE : View.VISIBLE);
+            }
+        });
+    }
+
     private void bindDonation(Donation donation) {
         currentDonation = donation;
 
@@ -145,9 +179,23 @@ public class NgoDonationDetailActivity extends AppCompatActivity implements OnMa
         binding.tvFoodMeta.setText(String.format(
                 Locale.getDefault(),
                 "%s  •  %s",
-                donation.getFoodType(),
-                getString(R.string.label_serves_format, donation.getQuantity())
+                donation.getEffectiveCategory(),
+                donation.getFoodType()
         ));
+
+        int available = donation.getEffectiveAvailableQuantity();
+        int total = donation.getEffectiveTotalQuantity();
+        binding.tvAvailableQty.setText(getString(
+                R.string.label_available_qty_format,
+                available,
+                total,
+                donation.getEffectiveUnit()
+        ));
+
+        boolean urgent = available > 0
+                && !DateUtil.isExpired(donation.getExpiryTime())
+                && DateUtil.isExpiringSoon(donation.getExpiryTime());
+        binding.tvUrgentBanner.setVisibility(urgent ? View.VISIBLE : View.GONE);
 
         double distKm = MapUtil.calculateDistanceKm(
                 ngoLat, ngoLng, donation.getLatitude(), donation.getLongitude());
@@ -175,7 +223,7 @@ public class NgoDonationDetailActivity extends AppCompatActivity implements OnMa
 
         renderDonationMarker();
         loadDonorContact(donation.getDonorId());
-        updateActionButtons(donation);
+        updateRequestButton(donation);
     }
 
     private void renderDonationMarker() {
@@ -208,98 +256,230 @@ public class NgoDonationDetailActivity extends AppCompatActivity implements OnMa
             if (res.status == Resource.Status.SUCCESS && res.data != null) {
                 User donor = res.data;
                 binding.cardDonorDetails.setVisibility(View.VISIBLE);
-                binding.tvDonorName.setText(donor.getName());
-                binding.tvDonorPhone.setText(donor.getPhone());
+                String badge = donor.getVerificationBadge() != null && !donor.getVerificationBadge().isEmpty()
+                        ? "  ✓ " + donor.getVerificationBadge()
+                        : "";
+                binding.tvDonorName.setText(donor.getDisplayIdentity() + badge);
+                binding.tvDonorPhone.setText(String.format(
+                        Locale.getDefault(),
+                        "%s  •  ★ %.1f (%d)",
+                        donor.getPhone(),
+                        donor.getAverageRating(),
+                        donor.getTotalReviews()
+                ));
                 DialogUtil.setSafeOnClickListener(binding.btnCallDonor, v -> {
                     if (donor.getPhone() != null && !donor.getPhone().isEmpty()) {
                         startActivity(new Intent(Intent.ACTION_DIAL,
                                 Uri.parse("tel:" + donor.getPhone())));
                     }
                 });
+                DialogUtil.setSafeOnClickListener(binding.cardDonorDetails, v -> {
+                    Intent profileIntent = new Intent(this, UserProfileActivity.class);
+                    profileIntent.putExtra(Constants.EXTRA_USER_ID, donor.getUid());
+                    startActivity(profileIntent);
+                });
             }
         });
     }
 
-    private void updateActionButtons(Donation donation) {
-        binding.btnAcceptDonation.setVisibility(View.GONE);
-        binding.btnMarkPickedUp.setVisibility(View.GONE);
-        binding.btnMarkCompleted.setVisibility(View.GONE);
-        binding.btnCancelPickup.setVisibility(View.GONE);
+    private void updateRequestButton(Donation donation) {
+        String st = donation.getStatus();
+        boolean expired = DateUtil.isExpired(donation.getExpiryTime()) || Constants.STATUS_EXPIRED.equals(st);
+        boolean terminal = Constants.STATUS_COMPLETED.equals(st) || Constants.STATUS_CANCELLED.equals(st);
+        int available = donation.getEffectiveAvailableQuantity();
 
-        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-        String uid = currentUser != null ? currentUser.getUid() : "";
-        String status = donation.getStatus();
-
-        if (Constants.STATUS_AVAILABLE.equals(status) && !DateUtil.isExpired(donation.getExpiryTime())) {
-            binding.btnAcceptDonation.setVisibility(View.VISIBLE);
-        } else if (uid.equals(donation.getAcceptedBy())) {
-            if (Constants.STATUS_ACCEPTED.equals(status)) {
-                binding.btnMarkPickedUp.setVisibility(View.VISIBLE);
-                binding.btnCancelPickup.setVisibility(View.VISIBLE);
-            } else if (Constants.STATUS_PICKED_UP.equals(status)) {
-                binding.btnMarkCompleted.setVisibility(View.VISIBLE);
-            }
+        binding.btnRequestFood.setVisibility(View.VISIBLE);
+        if (expired) {
+            binding.btnRequestFood.setEnabled(false);
+            binding.btnRequestFood.setText(R.string.error_donation_expired);
+        } else if (terminal) {
+            binding.btnRequestFood.setVisibility(View.GONE);
+        } else if (available <= 0 || Constants.STATUS_FULLY_RESERVED.equals(st)) {
+            binding.btnRequestFood.setEnabled(false);
+            binding.btnRequestFood.setText(R.string.label_fully_reserved);
+        } else {
+            binding.btnRequestFood.setEnabled(true);
+            binding.btnRequestFood.setText(R.string.btn_request_food);
         }
     }
 
-    private void confirmAcceptDonation() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.dialog_accept_title)
-                .setMessage(R.string.dialog_accept_body)
-                .setNegativeButton(R.string.action_cancel, null)
-                .setPositiveButton(R.string.btn_accept_donation, (d, w) -> performAccept())
-                .show();
-    }
-
-    private void performAccept() {
-        if (!NetworkUtil.isNetworkAvailable(this)) {
-            DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.error_no_internet));
+    private void showRequestFoodDialog() {
+        if (currentDonation == null) {
             return;
         }
-        ngoViewModel.acceptDonation(donationId).observe(this, res -> {
-            if (res.status == Resource.Status.LOADING) {
-                showLoading(true, getString(R.string.loading_updating_status));
-            } else if (res.status == Resource.Status.SUCCESS) {
-                showLoading(false, null);
-                Toast.makeText(this, R.string.msg_donation_accepted, Toast.LENGTH_LONG).show();
-                loadDonationDetails();
-            } else if (res.status == Resource.Status.ERROR) {
-                showLoading(false, null);
-                String msg = res.message;
-                if (NgoRepository.ERR_ALREADY_ACCEPTED.equals(msg)) {
-                    msg = getString(R.string.error_already_accepted);
-                } else if (NgoRepository.ERR_DONATION_EXPIRED.equals(msg)) {
-                    msg = getString(R.string.error_donation_expired);
-                } else if (msg == null) {
-                    msg = getString(R.string.error_generic);
-                }
-                DialogUtil.showErrorSnackbar(binding.getRoot(), msg);
-                loadDonationDetails();
+        int available = currentDonation.getEffectiveAvailableQuantity();
+        String unit = currentDonation.getEffectiveUnit();
+        if (available <= 0 || DateUtil.isExpired(currentDonation.getExpiryTime())) {
+            DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.error_donation_expired));
+            loadDonationDetails();
+            return;
+        }
+
+        DialogRequestFoodBinding dlg = DialogRequestFoodBinding.inflate(getLayoutInflater());
+        dlg.rbRequestAll.setText(getString(R.string.option_request_all, available, unit));
+        dlg.tilRequestedQty.setHint(getString(R.string.hint_requested_quantity, unit));
+        DialogUtil.clearErrorOnType(dlg.tilRequestedQty, dlg.etRequestedQty);
+
+        dlg.rgRequestMode.setOnCheckedChangeListener((group, checkedId) -> {
+            boolean specific = checkedId == R.id.rbRequestSpecific;
+            dlg.tilRequestedQty.setVisibility(specific ? View.VISIBLE : View.GONE);
+            if (!specific) {
+                dlg.tilRequestedQty.setError(null);
             }
+        });
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.title_request_food)
+                .setView(dlg.getRoot())
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.btn_submit, null)
+                .create();
+
+        dialog.setOnShowListener(d ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                    int qty;
+                    if (dlg.rbRequestAll.isChecked()) {
+                        qty = available;
+                    } else {
+                        String raw = dlg.etRequestedQty.getText() == null
+                                ? "" : dlg.etRequestedQty.getText().toString().trim();
+                        try {
+                            qty = Integer.parseInt(raw);
+                        } catch (NumberFormatException e) {
+                            qty = -1;
+                        }
+                        if (qty < 1 || qty > available) {
+                            dlg.tilRequestedQty.setError(
+                                    getString(R.string.error_requested_qty_range, available, unit));
+                            return;
+                        }
+                    }
+
+                    String msg = dlg.etRequestMessage.getText() == null
+                            ? "" : dlg.etRequestMessage.getText().toString().trim();
+
+                    if (!NetworkUtil.isNetworkAvailable(this)) {
+                        DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.error_no_internet));
+                        return;
+                    }
+
+                    dialog.dismiss();
+                    submitRequest(qty, msg);
+                })
+        );
+        dialog.show();
+    }
+
+    private void submitRequest(int requestedQty, String message) {
+        foodRequestViewModel.submitFoodRequest(donationId, requestedQty, message)
+                .observe(this, res -> {
+                    if (res.status == Resource.Status.LOADING) {
+                        showLoading(true, getString(R.string.loading_updating_status));
+                    } else if (res.status == Resource.Status.SUCCESS) {
+                        showLoading(false, null);
+                        Toast.makeText(this, R.string.msg_request_submitted, Toast.LENGTH_LONG).show();
+                        loadDonationDetails();
+                    } else if (res.status == Resource.Status.ERROR) {
+                        showLoading(false, null);
+                        DialogUtil.showErrorSnackbar(binding.getRoot(),
+                                res.message != null ? res.message : getString(R.string.error_generic));
+                        loadDonationDetails();
+                    }
+                });
+    }
+
+    // FoodRequestAdapter callbacks for collector's own requests on this donation
+    @Override
+    public void onItemClick(FoodRequest request) {
+    }
+
+    @Override
+    public void onAccept(FoodRequest request) {
+    }
+
+    @Override
+    public void onReject(FoodRequest request) {
+    }
+
+    @Override
+    public void onSchedulePickup(FoodRequest request) {
+        RequestActionHelper.pickPickupSlot(this, (ts, formatted) -> {
+            if (!NetworkUtil.isNetworkAvailable(this)) {
+                DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.error_no_internet));
+                return;
+            }
+            observeMutation(
+                    foodRequestViewModel.schedulePickup(request.getId(), ts, formatted),
+                    R.string.msg_pickup_scheduled
+            );
         });
     }
 
-    private void confirmCancelPickup() {
+    @Override
+    public void onMarkPickedUp(FoodRequest request) {
+        observeMutation(
+                foodRequestViewModel.markRequestPickedUp(request.getId()),
+                R.string.msg_marked_picked_up
+        );
+    }
+
+    @Override
+    public void onMarkHandedOver(FoodRequest request) {
+    }
+
+    @Override
+    public void onConfirmReceived(FoodRequest request) {
+        String unit = request.getUnit() != null && !request.getUnit().isEmpty() ? request.getUnit() : "Meals";
+        int accepted = request.getEffectiveAcceptedQuantity();
+        RequestActionHelper.showConfirmReceiptDialog(this, accepted, unit, actualQty -> observeMutation(
+                foodRequestViewModel.confirmReceipt(request.getId(), actualQty),
+                R.string.msg_receipt_confirmed
+        ));
+    }
+
+    @Override
+    public void onMarkCompleted(FoodRequest request) {
+        onConfirmReceived(request);
+    }
+
+    @Override
+    public void onCancel(FoodRequest request) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.dialog_cancel_pickup_title)
                 .setMessage(R.string.dialog_cancel_pickup_body)
                 .setNegativeButton(R.string.action_cancel, null)
-                .setPositiveButton(R.string.action_confirm, (d, w) ->
-                        transitionStatus(Constants.STATUS_ACCEPTED, Constants.STATUS_CANCELLED, R.string.msg_pickup_cancelled))
+                .setPositiveButton(R.string.action_confirm, (d, w) -> observeMutation(
+                        foodRequestViewModel.cancelFoodRequest(request.getId()),
+                        R.string.msg_request_cancelled
+                ))
                 .show();
     }
 
-    private void transitionStatus(String expectedCurrent, String newStatus, int successMsgRes) {
+    @Override
+    public void onRateCounterpart(FoodRequest request) {
+        DonorActionHelper.showRateUserDialog(this, R.string.btn_rate_donor, (rating, comment) -> {
+            if (!NetworkUtil.isNetworkAvailable(this)) {
+                DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.error_no_internet));
+                return;
+            }
+            observeMutation(
+                    reviewRepository.submitReview(request.getId(), rating, comment),
+                    R.string.msg_donor_rated
+            );
+        });
+    }
+
+    private void observeMutation(androidx.lifecycle.LiveData<Resource<String>> liveData, int successResId) {
         if (!NetworkUtil.isNetworkAvailable(this)) {
             DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.error_no_internet));
             return;
         }
-        ngoViewModel.updatePickupStatus(donationId, expectedCurrent, newStatus).observe(this, res -> {
+        liveData.observe(this, res -> {
             if (res.status == Resource.Status.LOADING) {
                 showLoading(true, getString(R.string.loading_updating_status));
             } else if (res.status == Resource.Status.SUCCESS) {
                 showLoading(false, null);
-                Toast.makeText(this, successMsgRes, Toast.LENGTH_LONG).show();
+                Toast.makeText(this, successResId, Toast.LENGTH_SHORT).show();
                 loadDonationDetails();
             } else if (res.status == Resource.Status.ERROR) {
                 showLoading(false, null);

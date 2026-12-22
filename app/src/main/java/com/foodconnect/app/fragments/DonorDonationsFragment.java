@@ -13,12 +13,13 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 
 import com.foodconnect.app.R;
 import com.foodconnect.app.activities.AddEditDonationActivity;
+import com.foodconnect.app.activities.ImpactDashboardActivity;
 import com.foodconnect.app.databinding.FragmentDonorDonationsBinding;
 import com.foodconnect.app.utils.DialogUtil;
 import com.google.android.material.tabs.TabLayoutMediator;
 
 /**
- * Container fragment for Donor's Active, Completed, and Expired donation tabs plus Add Donation FAB.
+ * Container fragment hosting all 7 Donor donation lifecycle sections plus the Add Donation FAB.
  */
 public class DonorDonationsFragment extends Fragment {
 
@@ -46,17 +47,32 @@ public class DonorDonationsFragment extends Fragment {
                     tab.setText(R.string.tab_active);
                     break;
                 case 1:
-                    tab.setText(R.string.tab_completed);
+                    tab.setText(R.string.tab_pending_requests);
                     break;
                 case 2:
-                default:
+                    tab.setText(R.string.tab_accepted);
+                    break;
+                case 3:
+                    tab.setText(R.string.tab_partially_accepted);
+                    break;
+                case 4:
+                    tab.setText(R.string.tab_completed);
+                    break;
+                case 5:
                     tab.setText(R.string.tab_expired);
+                    break;
+                case 6:
+                default:
+                    tab.setText(R.string.tab_cancelled);
                     break;
             }
         }).attach();
 
         DialogUtil.setSafeOnClickListener(binding.fabAddDonation, v ->
                 startActivity(new Intent(requireContext(), AddEditDonationActivity.class)));
+
+        DialogUtil.setSafeOnClickListener(binding.btnOpenImpactDashboard, v ->
+                startActivity(new Intent(requireContext(), ImpactDashboardActivity.class)));
     }
 
     @Override
@@ -78,16 +94,24 @@ public class DonorDonationsFragment extends Fragment {
                 case 0:
                     return DonorDonationListFragment.newInstance(DonorDonationListFragment.MODE_ACTIVE);
                 case 1:
-                    return DonorDonationListFragment.newInstance(DonorDonationListFragment.MODE_COMPLETED);
+                    return DonorDonationListFragment.newInstance(DonorDonationListFragment.MODE_PENDING_REQUESTS);
                 case 2:
-                default:
+                    return DonorDonationListFragment.newInstance(DonorDonationListFragment.MODE_ACCEPTED);
+                case 3:
+                    return DonorDonationListFragment.newInstance(DonorDonationListFragment.MODE_PARTIALLY_ACCEPTED);
+                case 4:
+                    return DonorDonationListFragment.newInstance(DonorDonationListFragment.MODE_COMPLETED);
+                case 5:
                     return DonorDonationListFragment.newInstance(DonorDonationListFragment.MODE_EXPIRED);
+                case 6:
+                default:
+                    return DonorDonationListFragment.newInstance(DonorDonationListFragment.MODE_CANCELLED);
             }
         }
 
         @Override
         public int getItemCount() {
-            return 3;
+            return 7;
         }
     }
 }

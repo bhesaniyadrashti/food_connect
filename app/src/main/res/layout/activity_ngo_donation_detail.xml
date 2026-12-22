@@ -88,6 +88,28 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvAvailableQty"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:textColor="@color/color_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvUrgentBanner"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@color/warning_bg"
+                        android:padding="8dp"
+                        android:text="@string/badge_urgent_food"
+                        android:textColor="@color/warning_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <TextView
                         android:id="@+id/tvDistance"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -133,6 +155,17 @@
                         android:layout_marginTop="6dp"
                         android:textColor="@color/color_text_secondary"
                         android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvFoodSafetyNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_sm"
+                        android:background="@color/md_theme_secondaryContainer"
+                        android:padding="@dimen/spacing_sm"
+                        android:text="@string/label_food_safety_warning"
+                        android:textColor="@color/md_theme_onSecondaryContainer"
+                        android:textSize="11sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -221,7 +254,27 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Status Action Buttons -->
+            <!-- My Requests For This Donation -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerMyDonationRequests"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone" />
+
+            <!-- Request Food Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRequestFood"
+                style="@style/Widget.FoodConnect.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:layout_marginBottom="@dimen/spacing_md"
+                android:text="@string/btn_request_food"
+                android:visibility="gone" />
+
+            <!-- Legacy / Direct status buttons kept hidden for compatibility -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAcceptDonation"
                 style="@style/Widget.FoodConnect.Button"

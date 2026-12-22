@@ -17,12 +17,17 @@ import androidx.lifecycle.ViewModelProvider;
 import com.foodconnect.app.R;
 import com.foodconnect.app.databinding.ActivityAdminDashboardBinding;
 import com.foodconnect.app.fragments.AdminBroadcastFragment;
+import com.foodconnect.app.fragments.AdminDemoDataFragment;
 import com.foodconnect.app.fragments.AdminDonationsFragment;
 import com.foodconnect.app.fragments.AdminNgoApprovalsFragment;
 import com.foodconnect.app.fragments.AdminOverviewFragment;
 import com.foodconnect.app.fragments.AdminReportsFragment;
+import com.foodconnect.app.fragments.AdminRequestsReviewsFragment;
 import com.foodconnect.app.fragments.AdminUsersFragment;
+import com.foodconnect.app.fragments.AdminVerificationsFragment;
+import com.foodconnect.app.fragments.ImpactDashboardFragment;
 import com.foodconnect.app.fragments.ProfileFragment;
+import com.foodconnect.app.services.ExpiryMonitorJobService;
 import com.foodconnect.app.utils.NotificationHelper;
 import com.foodconnect.app.utils.PreferenceManager;
 import com.foodconnect.app.utils.Resource;
@@ -61,6 +66,7 @@ public class AdminDashboardActivity extends AppCompatActivity
         setupDrawer();
         NotificationHelper.initDashboardNotifications(
                 this, binding.toolbar, notificationPermissionLauncher);
+        ExpiryMonitorJobService.schedulePeriodicCheck(this);
         populateDrawerHeader();
         registerBackCallback();
 
@@ -143,16 +149,24 @@ public class AdminDashboardActivity extends AppCompatActivity
         }
 
         Fragment target;
-        if (menuItemId == R.id.nav_admin_ngo_approvals) {
+        if (menuItemId == R.id.nav_admin_impact) {
+            target = new ImpactDashboardFragment();
+        } else if (menuItemId == R.id.nav_admin_ngo_approvals) {
             target = new AdminNgoApprovalsFragment();
+        } else if (menuItemId == R.id.nav_admin_verifications) {
+            target = new AdminVerificationsFragment();
         } else if (menuItemId == R.id.nav_admin_users) {
             target = new AdminUsersFragment();
         } else if (menuItemId == R.id.nav_admin_donations) {
             target = new AdminDonationsFragment();
+        } else if (menuItemId == R.id.nav_admin_requests_reviews) {
+            target = new AdminRequestsReviewsFragment();
         } else if (menuItemId == R.id.nav_admin_broadcast) {
             target = new AdminBroadcastFragment();
         } else if (menuItemId == R.id.nav_admin_reports) {
             target = new AdminReportsFragment();
+        } else if (menuItemId == R.id.nav_admin_demo_data) {
+            target = new AdminDemoDataFragment();
         } else if (menuItemId == R.id.nav_admin_profile) {
             target = new ProfileFragment();
         } else {
@@ -171,16 +185,24 @@ public class AdminDashboardActivity extends AppCompatActivity
     }
 
     private void updateTitleForMenu(int menuItemId) {
-        if (menuItemId == R.id.nav_admin_ngo_approvals) {
+        if (menuItemId == R.id.nav_admin_impact) {
+            binding.toolbar.setTitle(R.string.title_impact_dashboard);
+        } else if (menuItemId == R.id.nav_admin_ngo_approvals) {
             binding.toolbar.setTitle(R.string.nav_admin_ngo_approvals);
+        } else if (menuItemId == R.id.nav_admin_verifications) {
+            binding.toolbar.setTitle(R.string.title_admin_verifications);
         } else if (menuItemId == R.id.nav_admin_users) {
             binding.toolbar.setTitle(R.string.nav_admin_users);
         } else if (menuItemId == R.id.nav_admin_donations) {
             binding.toolbar.setTitle(R.string.nav_admin_donations);
+        } else if (menuItemId == R.id.nav_admin_requests_reviews) {
+            binding.toolbar.setTitle(R.string.title_admin_requests_reviews);
         } else if (menuItemId == R.id.nav_admin_broadcast) {
             binding.toolbar.setTitle(R.string.nav_admin_broadcast);
         } else if (menuItemId == R.id.nav_admin_reports) {
             binding.toolbar.setTitle(R.string.nav_admin_reports);
+        } else if (menuItemId == R.id.nav_admin_demo_data) {
+            binding.toolbar.setTitle(R.string.title_admin_demo_data);
         } else if (menuItemId == R.id.nav_admin_profile) {
             binding.toolbar.setTitle(R.string.title_profile);
         } else {

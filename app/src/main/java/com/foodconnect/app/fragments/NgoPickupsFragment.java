@@ -1,5 +1,6 @@
 package com.foodconnect.app.fragments;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,7 +12,9 @@ import androidx.fragment.app.Fragment;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 
 import com.foodconnect.app.R;
+import com.foodconnect.app.activities.ImpactDashboardActivity;
 import com.foodconnect.app.databinding.FragmentNgoPickupsBinding;
+import com.foodconnect.app.utils.DialogUtil;
 import com.google.android.material.tabs.TabLayoutMediator;
 
 /**
@@ -40,6 +43,9 @@ public class NgoPickupsFragment extends Fragment {
         new TabLayoutMediator(binding.tabLayoutPickups, binding.viewPagerPickups, (tab, position) ->
                 tab.setText(position == 0 ? R.string.tab_active_pickups : R.string.tab_pickup_history)
         ).attach();
+
+        DialogUtil.setSafeOnClickListener(binding.btnOpenImpactDashboard, v ->
+                startActivity(new Intent(requireContext(), ImpactDashboardActivity.class)));
     }
 
     @Override

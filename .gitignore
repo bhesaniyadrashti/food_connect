@@ -12,3 +12,7 @@ app/build/
 firebase-functions/node_modules/
 firebase-functions/.env
 firebase-debug.log
+tools/demo-seeder/node_modules/
+tools/demo-seeder/.env
+serviceAccountKey.json
+*serviceAccount*.json

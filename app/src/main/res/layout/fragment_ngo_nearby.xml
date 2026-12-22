@@ -12,48 +12,125 @@
         android:layout_height="wrap_content"
         android:background="@color/md_theme_surface"
         android:elevation="2dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:paddingHorizontal="@dimen/spacing_md"
         android:paddingVertical="@dimen/spacing_sm">
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/toggleViewMode"
-            android:layout_width="wrap_content"
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilSearchDonations"
+            style="@style/Widget.FoodConnect.TextInputLayout"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:checkedButton="@id/btnListView"
-            app:selectionRequired="true"
-            app:singleSelection="true">
+            android:layout_marginBottom="@dimen/spacing_xs"
+            android:hint="@string/hint_search_donations"
+            app:endIconMode="clear_text"
+            app:startIconDrawable="@drawable/ic_filter">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etSearchDonations"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/toggleViewMode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:checkedButton="@id/btnListView"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnListView"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/btn_list_view"
+                    app:icon="@drawable/ic_list" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMapView"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/btn_map_view"
+                    app:icon="@drawable/ic_map" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnListView"
+                android:id="@+id/btnFilters"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/btn_list_view"
-                app:icon="@drawable/ic_list" />
+                android:text="@string/btn_filters"
+                app:icon="@drawable/ic_filter" />
+        </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnMapView"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupExpiryTierQuick"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/btn_map_view"
-                app:icon="@drawable/ic_map" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true">
 
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1" />
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTierAll"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/filter_expiry_all_available" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFilters"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/btn_filters"
-            app:icon="@drawable/ic_filter" />
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTierNormal"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filter_expiry_normal" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTierExpiringSoon"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filter_expiry_soon" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTierCritical"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filter_expiry_critical" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTierExpiredHistory"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filter_expiry_expired_history" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
     </LinearLayout>
 
     <FrameLayout

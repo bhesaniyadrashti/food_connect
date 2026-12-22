@@ -66,10 +66,29 @@ public class AdminOverviewFragment extends Fragment {
         });
 
         DialogUtil.setSafeOnClickListener(binding.btnReviewNgos, v -> navigate(R.id.nav_admin_ngo_approvals));
+        DialogUtil.setSafeOnClickListener(binding.cardRegisteredReceivers, v -> {
+            adminViewModel.setRequestedUserFilter(AdminUsersFragment.FILTER_RECEIVERS);
+            navigate(R.id.nav_admin_users);
+        });
+        DialogUtil.setSafeOnClickListener(binding.cardReceiversHelped, v -> {
+            adminViewModel.setRequestedUserFilter(AdminUsersFragment.FILTER_RECEIVERS_HELPED);
+            navigate(R.id.nav_admin_users);
+        });
+        DialogUtil.setSafeOnClickListener(binding.btnQuickImpact, v -> navigate(R.id.nav_admin_impact));
+        DialogUtil.setSafeOnClickListener(binding.btnViewUrgentDonations, v -> {
+            adminViewModel.setRequestedDonationFilter(AdminDonationsFragment.FILTER_URGENT_ACTIVE);
+            navigate(R.id.nav_admin_donations);
+        });
+        DialogUtil.setSafeOnClickListener(binding.btnViewExpiredDonations, v -> {
+            adminViewModel.setRequestedDonationFilter(AdminDonationsFragment.FILTER_EXPIRED_UNCOLLECTED);
+            navigate(R.id.nav_admin_donations);
+        });
         DialogUtil.setSafeOnClickListener(binding.btnQuickUsers, v -> navigate(R.id.nav_admin_users));
         DialogUtil.setSafeOnClickListener(binding.btnQuickBroadcast, v -> navigate(R.id.nav_admin_broadcast));
         DialogUtil.setSafeOnClickListener(binding.btnQuickDonations, v -> navigate(R.id.nav_admin_donations));
         DialogUtil.setSafeOnClickListener(binding.btnQuickReports, v -> navigate(R.id.nav_admin_reports));
+        DialogUtil.setSafeOnClickListener(binding.btnQuickVerifications, v -> navigate(R.id.nav_admin_verifications));
+        DialogUtil.setSafeOnClickListener(binding.btnQuickRequestsReviews, v -> navigate(R.id.nav_admin_requests_reviews));
 
         adminViewModel.getAdminStats().observe(getViewLifecycleOwner(), this::bindStats);
     }
@@ -84,6 +103,24 @@ public class AdminOverviewFragment extends Fragment {
         binding.tvStatTotalDonations.setText(String.valueOf(stats.getTotalDonations()));
         binding.tvStatCompleted.setText(String.valueOf(stats.getCompletedDonations()));
         binding.tvStatPending.setText(String.valueOf(stats.getPendingDonations()));
+        binding.tvStatRegisteredReceivers.setText(String.valueOf(stats.getTotalReceivers()));
+        binding.tvStatReceiversHelped.setText(String.valueOf(stats.getReceiversHelped()));
+        binding.tvExtendedStats.setText(getString(
+                R.string.label_admin_stats_extended,
+                stats.getIndividualDonors(),
+                stats.getBusinessDonors(),
+                stats.getApprovedNgos(),
+                stats.getTotalReceivers(),
+                stats.getPendingFoodRequests(),
+                stats.getExpiredDonations()));
+        binding.tvExpiryMonitorStats.setText(getString(
+                R.string.label_admin_expiry_monitor,
+                stats.getUrgentDonations(),
+                stats.getExpiringSoonDonations(),
+                stats.getCriticalDonations(),
+                stats.getExpiredDonations(),
+                stats.getUrgentDistributedDonations(),
+                stats.getExpiredUncollectedDonations()));
 
         if (stats.getPendingNgos() > 0) {
             binding.tvPendingNgoBanner.setText(

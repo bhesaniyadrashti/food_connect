@@ -3,9 +3,12 @@ package com.foodconnect.app.fragments;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -23,6 +26,8 @@ import com.foodconnect.app.databinding.FragmentNgoNearbyBinding;
 import com.foodconnect.app.models.Donation;
 import com.foodconnect.app.utils.Constants;
 import com.foodconnect.app.utils.DialogUtil;
+import com.foodconnect.app.utils.ExpiryClassifier;
+import com.foodconnect.app.utils.MapUtil;
 import com.foodconnect.app.utils.NetworkUtil;
 import com.foodconnect.app.utils.PermissionUtil;
 import com.foodconnect.app.utils.Resource;
@@ -100,9 +105,30 @@ public class NgoNearbyFragment extends Fragment {
                     .commit();
         }
         mapFragment.setOnDonationPreviewClickListener(this::openDonationDetail);
+        mapFragment.setOnManualLocationListener((lat, lng) -> {
+            if (isAdded()) {
+                ngoViewModel.setUserLocation(lat, lng);
+                adapter.setUserLocation(lat, lng);
+            }
+        });
     }
 
     private void setupListeners() {
+        binding.etSearchDonations.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                ngoViewModel.setSearchQuery(s != null ? s.toString() : "");
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
         binding.swipeRefresh.setColorSchemeResources(R.color.md_theme_primary);
         binding.swipeRefresh.setOnRefreshListener(() -> {
             if (!NetworkUtil.isNetworkAvailable(requireContext())) {
@@ -120,6 +146,24 @@ public class NgoNearbyFragment extends Fragment {
             boolean isMap = checkedId == R.id.btnMapView;
             binding.swipeRefresh.setVisibility(isMap ? View.GONE : View.VISIBLE);
             binding.mapViewContainer.setVisibility(isMap ? View.VISIBLE : View.GONE);
+            if (isMap && mapFragment != null) {
+                mapFragment.setActiveCityFilter(ngoViewModel.getCurrentFilters().cityFilter);
+                mapFragment.onMapViewShown();
+            }
+        });
+
+        binding.chipGroupExpiryTierQuick.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            String tier = "";
+            if (checkedIds.contains(R.id.chipTierNormal)) {
+                tier = ExpiryClassifier.TIER_NORMAL;
+            } else if (checkedIds.contains(R.id.chipTierExpiringSoon)) {
+                tier = ExpiryClassifier.TIER_EXPIRING_SOON;
+            } else if (checkedIds.contains(R.id.chipTierCritical)) {
+                tier = ExpiryClassifier.TIER_CRITICAL;
+            } else if (checkedIds.contains(R.id.chipTierExpiredHistory)) {
+                tier = ExpiryClassifier.TIER_EXPIRED;
+            }
+            ngoViewModel.setExpiryTierFilter(tier);
         });
 
         DialogUtil.setSafeOnClickListener(binding.btnFilters, v -> showFilterDialog());
@@ -143,11 +187,37 @@ public class NgoNearbyFragment extends Fragment {
                         double lng = location.getLongitude();
                         ngoViewModel.setUserLocation(lat, lng);
                         adapter.setUserLocation(lat, lng);
+                    } else if (isAdded()) {
+                        fallbackToLastLocation();
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    if (isAdded()) {
+                        fallbackToLastLocation();
+                    }
+                });
+    }
+
+    @SuppressLint("MissingPermission")
+    private void fallbackToLastLocation() {
+        fusedLocationClient.getLastLocation()
+                .addOnSuccessListener(location -> {
+                    if (location != null && isAdded()) {
+                        double lat = location.getLatitude();
+                        double lng = location.getLongitude();
+                        ngoViewModel.setUserLocation(lat, lng);
+                        adapter.setUserLocation(lat, lng);
                     }
                 });
     }
 
     private void observeNearbyDonations() {
+        ngoViewModel.getCommunityUsers().observe(getViewLifecycleOwner(), users -> {
+            if (mapFragment != null && users != null) {
+                mapFragment.updateCommunityUsers(users);
+            }
+        });
+
         ngoViewModel.getFilteredAvailableDonations().observe(getViewLifecycleOwner(), resource -> {
             if (resource.status == Resource.Status.LOADING) {
                 binding.swipeRefresh.setRefreshing(true);
@@ -159,6 +229,7 @@ public class NgoNearbyFragment extends Fragment {
                 adapter.submitList(list);
                 binding.layoutEmptyState.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
                 if (mapFragment != null) {
+                    mapFragment.setActiveCityFilter(ngoViewModel.getCurrentFilters().cityFilter);
                     mapFragment.updateDonations(list, coords[0], coords[1]);
                 }
             } else if (resource.status == Resource.Status.ERROR) {
@@ -172,6 +243,17 @@ public class NgoNearbyFragment extends Fragment {
     private void showFilterDialog() {
         DialogNgoFiltersBinding filterBinding = DialogNgoFiltersBinding.inflate(getLayoutInflater());
         NgoViewModel.FilterCriteria current = ngoViewModel.getCurrentFilters();
+
+        // Pre-select Sort By
+        if (current.sortBy == NgoViewModel.SORT_NEWEST) {
+            filterBinding.chipSortNewest.setChecked(true);
+        } else if (current.sortBy == NgoViewModel.SORT_HIGHEST_RATED) {
+            filterBinding.chipSortHighestRated.setChecked(true);
+        } else if (current.sortBy == NgoViewModel.SORT_EARLIEST_EXPIRY) {
+            filterBinding.chipSortEarliestExpiry.setChecked(true);
+        } else {
+            filterBinding.chipSortNearest.setChecked(true);
+        }
 
         // Pre-select Distance
         if (current.maxDistanceKm == 5.0) {
@@ -204,15 +286,59 @@ public class NgoNearbyFragment extends Fragment {
             filterBinding.chipExpiryAny.setChecked(true);
         }
 
+        // Populate City dropdown
+        String allCities = getString(R.string.filter_city_all);
+        String[] cityOptions = new String[MapUtil.INDIAN_CITIES.size() + 1];
+        cityOptions[0] = allCities;
+        for (int i = 0; i < MapUtil.INDIAN_CITIES.size(); i++) {
+            String full = MapUtil.INDIAN_CITIES.get(i).name;
+            int comma = full.indexOf(',');
+            cityOptions[i + 1] = comma > 0 ? full.substring(0, comma).trim() : full;
+        }
+        ArrayAdapter<String> cityAdapter = new ArrayAdapter<>(
+                requireContext(), android.R.layout.simple_list_item_1, cityOptions);
+        filterBinding.actvFilterCity.setAdapter(cityAdapter);
+        filterBinding.actvFilterCity.setText(
+                current.cityFilter != null && !current.cityFilter.isEmpty()
+                        ? current.cityFilter : allCities,
+                false);
+
+        // Populate Category dropdown
+        String anyCategory = getString(R.string.hint_any_category);
+        String[] catOptions = new String[Constants.FOOD_CATEGORIES.length + 1];
+        catOptions[0] = anyCategory;
+        System.arraycopy(Constants.FOOD_CATEGORIES, 0, catOptions, 1, Constants.FOOD_CATEGORIES.length);
+        ArrayAdapter<String> catAdapter = new ArrayAdapter<>(
+                requireContext(), android.R.layout.simple_list_item_1, catOptions);
+        filterBinding.actvFilterCategory.setAdapter(catAdapter);
+        filterBinding.actvFilterCategory.setText(
+                current.foodCategory != null && !current.foodCategory.isEmpty()
+                        ? current.foodCategory : anyCategory,
+                false);
+
+        if (current.minAvailableQty > 0) {
+            filterBinding.etMinQty.setText(String.valueOf(current.minAvailableQty));
+        }
+        filterBinding.chipNewlyAdded.setChecked(current.newlyAddedOnly);
+        filterBinding.chipVerifiedOnly.setChecked(current.verifiedOnly);
+
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.title_filter_donations)
                 .setView(filterBinding.getRoot())
                 .setNeutralButton(R.string.btn_clear_filters, (d, w) -> {
-                    ngoViewModel.setFilters(new NgoViewModel.FilterCriteria(0, "", 0));
+                    binding.chipTierAll.setChecked(true);
+                    ngoViewModel.setFilters(new NgoViewModel.FilterCriteria(
+                            0, "", "", 0, 0, false, false, false, NgoViewModel.SORT_NEAREST, "", ""));
                     updateFilterButtonStyle(false);
                 })
                 .setNegativeButton(R.string.action_cancel, null)
                 .setPositiveButton(R.string.btn_apply_filters, (d, w) -> {
+                    int sortBy = NgoViewModel.SORT_NEAREST;
+                    int sortId = filterBinding.chipGroupSortBy.getCheckedChipId();
+                    if (sortId == R.id.chipSortNewest) sortBy = NgoViewModel.SORT_NEWEST;
+                    else if (sortId == R.id.chipSortHighestRated) sortBy = NgoViewModel.SORT_HIGHEST_RATED;
+                    else if (sortId == R.id.chipSortEarliestExpiry) sortBy = NgoViewModel.SORT_EARLIEST_EXPIRY;
+
                     double maxDist = 0;
                     int distId = filterBinding.chipGroupDistance.getCheckedChipId();
                     if (distId == R.id.chipDist5) maxDist = 5.0;
@@ -230,10 +356,45 @@ public class NgoNearbyFragment extends Fragment {
                     else if (expId == R.id.chipExpiry6h) maxHours = 6;
                     else if (expId == R.id.chipExpiry12h) maxHours = 12;
 
-                    NgoViewModel.FilterCriteria criteria =
-                            new NgoViewModel.FilterCriteria(maxDist, foodType, maxHours);
+                    String selectedCat = filterBinding.actvFilterCategory.getText() != null
+                            ? filterBinding.actvFilterCategory.getText().toString().trim() : "";
+                    String categoryFilter = (selectedCat.isEmpty() || anyCategory.equals(selectedCat))
+                            ? "" : selectedCat;
+
+                    int minQty = 0;
+                    if (filterBinding.etMinQty.getText() != null) {
+                        String rawQty = filterBinding.etMinQty.getText().toString().trim();
+                        if (!rawQty.isEmpty()) {
+                            try {
+                                minQty = Integer.parseInt(rawQty);
+                            } catch (NumberFormatException ignored) {
+                            }
+                        }
+                    }
+
+                    String selectedCityRaw = filterBinding.actvFilterCity.getText() != null
+                            ? filterBinding.actvFilterCity.getText().toString().trim() : "";
+                    String cityFilter = (selectedCityRaw.isEmpty() || allCities.equals(selectedCityRaw))
+                            ? "" : selectedCityRaw;
+
+                    NgoViewModel.FilterCriteria criteria = new NgoViewModel.FilterCriteria(
+                            maxDist,
+                            foodType,
+                            categoryFilter,
+                            maxHours,
+                            minQty,
+                            false,
+                            filterBinding.chipNewlyAdded.isChecked(),
+                            filterBinding.chipVerifiedOnly.isChecked(),
+                            sortBy,
+                            cityFilter,
+                            current.expiryTierFilter
+                    );
                     ngoViewModel.setFilters(criteria);
-                    updateFilterButtonStyle(criteria.hasActiveFilters());
+                    updateFilterButtonStyle(criteria.hasActiveFilters() || sortBy != NgoViewModel.SORT_NEAREST);
+                    if (mapFragment != null) {
+                        mapFragment.setActiveCityFilter(cityFilter);
+                    }
                 })
                 .show();
     }

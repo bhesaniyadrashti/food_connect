@@ -150,18 +150,54 @@
     <string name="nav_history">History</string>
     <string name="nav_profile">Profile</string>
     <string name="tab_active">Active</string>
+    <string name="tab_pending_requests">Pending Requests</string>
+    <string name="tab_accepted">Accepted</string>
+    <string name="tab_partially_accepted">Partially Accepted</string>
     <string name="tab_completed">Completed</string>
     <string name="tab_expired">Expired</string>
+    <string name="tab_cancelled">Cancelled</string>
+    <string name="empty_donations_pending">No donations with pending requests right now.</string>
+    <string name="empty_donations_accepted">No accepted donations right now.</string>
+    <string name="empty_donations_partial">No partially reserved donations right now.</string>
+    <string name="empty_donations_cancelled">No cancelled donations.</string>
+    <string name="label_qty_breakdown_format">Total: %1$d %2$s  •  Reserved: %3$d  •  Available: %4$d</string>
+    <string name="label_donation_date_format">Posted: %1$s</string>
+    <string name="label_requests_received_format">%1$d request(s) received</string>
+    <string name="label_requests_pending_format">%1$d request(s) (%2$d pending)</string>
     <string name="fab_add_donation">Add Donation</string>
     <string name="title_add_donation">Post Food Donation</string>
     <string name="title_edit_donation">Edit Donation</string>
     <string name="title_donation_details">Donation Details</string>
     <string name="hint_food_title">Food Title (e.g., Veg Biryani &amp; Curry)</string>
     <string name="hint_food_description">Description (items, packaging, allergens)</string>
-    <string name="hint_quantity_serves">Servings (number of people)</string>
+    <string name="hint_quantity_serves">Total Quantity</string>
+    <string name="hint_food_category">Food Category</string>
+    <string name="hint_quantity_unit">Unit (Plates, Dishes, kg, etc.)</string>
     <string name="label_food_type">Food Type</string>
     <string name="food_type_veg">Veg</string>
     <string name="food_type_non_veg">Non-Veg</string>
+    <string name="label_incoming_requests">Incoming Food Requests</string>
+    <string name="empty_donation_requests">No food requests received yet.</string>
+    <string name="btn_schedule_pickup">Schedule Pickup</string>
+    <string name="btn_request_food">Request Food</string>
+    <string name="title_request_food">Request Food Quantity</string>
+    <string name="option_request_all">Request All Available (%1$d %2$s)</string>
+    <string name="option_request_specific">Request Specific Quantity</string>
+    <string name="hint_requested_quantity">Enter Quantity (%1$s)</string>
+    <string name="hint_request_message">Optional message / pickup note</string>
+    <string name="error_requested_qty_range">Enter a quantity between 1 and %1$d %2$s</string>
+    <string name="msg_request_submitted">Food request sent to donor!</string>
+    <string name="msg_request_accepted">Request accepted and quantity reserved!</string>
+    <string name="msg_request_rejected">Request rejected.</string>
+    <string name="msg_pickup_scheduled">Pickup scheduled successfully!</string>
+    <string name="msg_request_completed">Pickup marked Completed!</string>
+    <string name="msg_request_cancelled">Request cancelled.</string>
+    <string name="label_pickup_slot_format">Pickup: %1$s</string>
+    <string name="label_available_qty_format">Available: %1$d / %2$d %3$s</string>
+    <string name="label_fully_reserved">Fully Reserved / Unavailable</string>
+    <string name="label_food_safety_warning">Food Safety: Consume or distribute promptly before expiry. Discard if spoiled or stored improperly.</string>
+    <string name="btn_rate_donor">Rate Donor</string>
+    <string name="btn_rate_collector">Rate Collector</string>
     <string name="label_packed_time">Packed Time</string>
     <string name="label_expiry_time">Best Before / Expiry Time</string>
     <string name="btn_select_time">Select Date &amp; Time</string>
@@ -207,17 +243,22 @@
 
     <!-- Maps Module -->
     <string name="title_pick_location">Pick Pickup Location</string>
-    <string name="hint_search_address">Search area, landmark, or address</string>
+    <string name="hint_search_address">Search area, city, or address in India</string>
     <string name="btn_confirm_location">Confirm Location</string>
+    <string name="btn_select_city">Select City</string>
+    <string name="title_select_city">Select Indian City</string>
     <string name="msg_drag_marker_hint">Tap anywhere or drag the pin to set exact pickup spot</string>
     <string name="msg_fetching_address">Resolving address…</string>
-    <string name="msg_address_not_found">Location not found. Try a broader search or drag the pin.</string>
+    <string name="msg_address_not_found">Location not found. Try a broader search or pick an Indian city.</string>
     <string name="msg_pick_location_first">Please select a location on the map first</string>
+    <string name="msg_location_permission_denied_manual">Location permission denied. Select an Indian city or search manually on the map.</string>
+    <string name="msg_no_gps_manual">Current GPS fix unavailable. Showing India map — search or choose a city.</string>
     <string name="btn_navigate">Navigate</string>
     <string name="btn_view_details">View Details</string>
     <string name="cd_my_location">Center on my location</string>
     <string name="cd_search_address">Search address</string>
     <string name="cd_close_preview">Close preview</string>
+    <string name="badge_urgent_food">Urgent Food Available</string>
 
     <!-- NGO Module -->
     <string name="nav_nearby">Nearby</string>
@@ -375,7 +416,8 @@
     <string name="error_broadcast_message_required">Broadcast message is required</string>
     <string name="dialog_confirm_broadcast_title">Send Broadcast?</string>
     <string name="dialog_confirm_broadcast_body">Send this notification to %1$s?</string>
-    <string name="msg_broadcast_sent">Broadcast queued for delivery!</string>
+    <string name="msg_broadcast_sent">Notification saved in Firestore!</string>
+    <string name="msg_broadcast_saved_format">In-app notification saved in Firestore for %1$d user(s). Push requires Cloud Functions.</string>
     <string name="loading_sending_broadcast">Sending broadcast…</string>
 
     <!-- Admin Reports -->
@@ -385,6 +427,29 @@
     <string name="dialog_resolve_report_body">Mark this report as resolved and remove it from the queue?</string>
     <string name="msg_report_resolved">Report marked resolved</string>
 
+    <!-- Phase 3: Donor Identity, Profiles, Reviews, Verification -->
+    <string name="label_donor_account_type">Donor Account Type</string>
+    <string name="donor_type_individual">Individual</string>
+    <string name="donor_type_business">Hotel / Restaurant</string>
+    <string name="hint_business_name">Business / Hotel / Restaurant Name</string>
+    <string name="hint_business_type">Business Type</string>
+    <string name="hint_business_desc">Business Description (cuisine, capacity)</string>
+    <string name="hint_business_address">Business Address</string>
+    <string name="error_business_name_required">Business or restaurant name is required</string>
+    <string name="title_user_profile">Profile &amp; Reviews</string>
+    <string name="label_reviews_heading">Ratings &amp; Reviews</string>
+    <string name="empty_reviews">No reviews yet.</string>
+    <string name="label_rating_summary_format">★ %1$.1f (%2$d reviews)</string>
+    <string name="btn_view_reviews">View My Reviews &amp; Ratings</string>
+    <string name="btn_request_verification">Request Verification Badge</string>
+    <string name="label_verification_pending">Verification Request Pending Review</string>
+    <string name="title_request_verification">Request Verification Badge</string>
+    <string name="hint_verification_notes">Additional notes or license/FSSAI details</string>
+    <string name="btn_attach_verification_doc">Attach Supporting Document (Optional)</string>
+    <string name="msg_verification_submitted">Verification request submitted for Admin review!</string>
+    <string name="label_donated_by_format">Donated by %1$s</string>
+    <string name="label_stats_donations_format">%1$d donations (%2$d completed)</string>
+
     <!-- Dashboard Shells -->
     <string name="donor_dashboard_title">Donor Dashboard</string>
     <string name="ngo_dashboard_title">NGO Dashboard</string>
@@ -393,4 +458,160 @@
     <string name="welcome_user_format">Welcome, %1$s!</string>
     <string name="role_badge_format">Signed in as %1$s</string>
     <string name="module_shell_note">Module 1 setup complete. Full dashboard features will be enabled as subsequent modules are installed.</string>
+
+    <!-- Phase 3 Extras: Business Profile & Verification Dialog -->
+    <string name="label_business_profile_section">Business / Restaurant Details</string>
+    <string name="label_verification_status_format">Verification: %1$s</string>
+    <string name="msg_verification_doc_attached">Supporting document attached</string>
+    <string name="btn_submit_verification">Submit Verification Request</string>
+    <string name="label_total_qty_donated_format">Total shared: %1$d servings/units</string>
+    <string name="label_requested_badge_format">Requested Badge: %1$s</string>
+    <string name="label_reviewer_role_format">%1$s (%2$s)</string>
+    <string name="label_member_city_format">City: %1$s</string>
+    <string name="label_member_address_format">Address: %1$s</string>
+
+    <!-- Phase 4: Featured Donors, Leaderboards, Search & Filters -->
+    <string name="title_featured_donors">Featured Donors &amp; Leaderboard</string>
+    <string name="btn_featured_donors">Top &amp; Featured Donors</string>
+    <string name="tab_featured_donors">Featured</string>
+    <string name="tab_top_donors">Top Donors</string>
+    <string name="tab_active_restaurants">Restaurants</string>
+    <string name="tab_highest_rated">Top Rated</string>
+    <string name="tab_monthly_champions">Monthly</string>
+    <string name="empty_featured_donors">No donors found in this leaderboard category yet.</string>
+    <string name="label_featured_badge">Featured</string>
+    <string name="label_rank_format">#%1$d</string>
+    <string name="label_leaderboard_stats_format">%1$d completed • %2$d servings • ★ %3$.1f</string>
+    <string name="hint_search_donations">Search food, restaurant, city, or category…</string>
+    <string name="filter_food_category">Food Category</string>
+    <string name="hint_any_category">All Categories</string>
+    <string name="filter_min_qty">Minimum Available Quantity</string>
+    <string name="hint_min_quantity">Min quantity (e.g. 5)</string>
+    <string name="filter_urgent_only">Urgent (Expiring ≤ 2h) Only</string>
+    <string name="filter_newly_added">Newly Added (Last 6h)</string>
+    <string name="filter_verified_only">Verified Donors Only</string>
+    <string name="sort_by_label">Sort By</string>
+    <string name="sort_nearest">Nearest First</string>
+    <string name="sort_newest">Newest First</string>
+    <string name="sort_highest_rated">Highest-Rated Donors</string>
+    <string name="sort_earliest_expiry">Earliest Expiry First</string>
+    <string name="btn_pick_location_manually">Set Location on Map</string>
+    <string name="msg_manual_location_set">Manual location updated on map</string>
+
+    <!-- Phase 5: Admin Verification, Requests, Reviews & Featured Management -->
+    <string name="nav_admin_verifications">Verifications</string>
+    <string name="nav_admin_requests_reviews">Requests &amp; Reviews</string>
+    <string name="title_admin_verifications">Verification Requests</string>
+    <string name="title_admin_requests_reviews">Requests &amp; Reviews</string>
+    <string name="tab_pending_requests_admin">Pending Requests</string>
+    <string name="tab_review_moderation">Reviews</string>
+    <string name="btn_approve_badge">Approve Badge</string>
+    <string name="btn_reject_badge">Reject</string>
+    <string name="btn_feature_donor">Feature</string>
+    <string name="btn_unfeature_donor">Unfeature</string>
+    <string name="msg_donor_featured">Donor added to Featured Donors</string>
+    <string name="msg_donor_unfeatured">Donor removed from Featured Donors</string>
+    <string name="msg_verification_approved">Verification badge approved!</string>
+    <string name="msg_verification_rejected">Verification request rejected</string>
+    <string name="btn_delete_review">Remove Review</string>
+    <string name="dialog_delete_review_title">Remove Review?</string>
+    <string name="dialog_delete_review_body">Remove this review and recalculate the target user\'s rating?</string>
+    <string name="msg_review_deleted">Review removed and rating updated</string>
+    <string name="empty_verification_requests">No verification requests in this filter.</string>
+    <string name="empty_pending_requests_admin">No pending food requests right now.</string>
+    <string name="empty_reviews_admin">No user reviews submitted yet.</string>
+    <string name="label_admin_stats_extended">Individual Donors: %1$d • Business Donors: %2$d\nNGOs: %3$d • Receivers: %4$d\nPending Requests: %5$d • Expired Donations: %6$d</string>
+    <string name="label_business_badge_pending">Pending Review</string>
+    <string name="dialog_reject_verification_title">Reject Verification</string>
+    <string name="hint_verification_reject_reason">Reason for rejection</string>
+    <string name="cd_verification_doc">Supporting verification document</string>
+
+    <!-- Demo Data Management Console -->
+    <string name="nav_admin_demo_data">Demo Data Manager</string>
+    <string name="title_admin_demo_data">Demo Data Management</string>
+    <string name="demo_subtitle">Admin-only testing environment for idempotent Ahmedabad demo seeding, collection statistics, relationship integrity validation, and safe isDemo-only resets.</string>
+    <string name="btn_demo_generate_users">Generate Demo Users (117)</string>
+    <string name="btn_demo_insert_all">Insert Full Demo Dataset (Idempotent)</string>
+    <string name="btn_demo_generate_more">Generate Additional Demo Batch</string>
+    <string name="btn_demo_check_stats">Check Existing Data &amp; Collection Stats</string>
+    <string name="btn_demo_validate_integrity">Validate Relationships &amp; Integrity</string>
+    <string name="btn_demo_reset_all">Reset Demo Data (isDemo Only)</string>
+    <string name="label_demo_summary_heading">Data Summary &amp; Integrity Report</string>
+    <string name="demo_summary_placeholder">Tap "Check Existing Data" or "Insert Full Demo Dataset" to view per-collection counts and validation checks.</string>
+    <string name="dialog_demo_reset_title">Reset Demo Data?</string>
+    <string name="dialog_demo_reset_body">This will permanently delete ONLY documents where isDemo = true across all collections. Real users, real donations, and real reviews will NOT be touched.</string>
+    <string name="btn_confirm_reset_demo">Reset Demo Records</string>
+    <string name="demo_cli_note_title">Demo Firebase Auth Login Accounts</string>
+    <string name="demo_cli_note_body">Firestore seeding creates 115+ realistic community profiles safely without polluting Firebase Auth. Provision the 7 runnable Auth login accounts (Donor, Business, Approved NGO, Pending NGO, Receiver, 2 Admins) via tools/demo-seeder/seed.js.</string>
+
+    <!-- Phases 2-8 Bug Fixes & Impact Dashboards -->
+    <string name="label_collector_details">Collector Details</string>
+    <string name="btn_call_collector">Call Collector</string>
+    <string name="label_collector_rating">Collector Rating</string>
+    <string name="msg_collector_rated">Thank you for rating the collector!</string>
+    <string name="msg_donor_rated">Thank you for rating the donor!</string>
+    <string name="btn_mark_handed_over">Mark Handed Over</string>
+    <string name="btn_confirm_received">Confirm Received</string>
+    <string name="msg_marked_handed_over">Marked as Handed Over — awaiting receiver confirmation</string>
+    <string name="msg_receipt_confirmed">Receipt confirmed &amp; transaction completed!</string>
+    <string name="title_confirm_received">Confirm Food Received</string>
+    <string name="hint_actual_received_qty">Actual Quantity Received (%1$s)</string>
+    <string name="error_received_qty_range">Enter received quantity between 1 and %1$d %2$s</string>
+    <string name="filter_req_all">All</string>
+    <string name="filter_req_ngo">NGO</string>
+    <string name="filter_req_receiver">Individual Receiver</string>
+    <string name="filter_req_pending">Pending</string>
+    <string name="filter_req_accepted">Accepted</string>
+    <string name="filter_req_rejected">Rejected</string>
+    <string name="filter_req_cancelled">Cancelled</string>
+    <string name="filter_req_completed">Completed</string>
+    <string name="stat_registered_receivers">Total Registered Receivers</string>
+    <string name="stat_receivers_helped">Receivers Helped</string>
+    <string name="filter_receivers_helped">Receivers Helped</string>
+    <string name="nav_admin_impact">Impact Dashboard</string>
+    <string name="title_impact_dashboard">Food Donation Impact Dashboard</string>
+    <string name="btn_view_impact">Impact Dashboard</string>
+    <string name="impact_date_all">All Time</string>
+    <string name="impact_date_week">This Week</string>
+    <string name="impact_date_month">This Month</string>
+    <string name="impact_date_3months">3 Months</string>
+    <string name="impact_date_year">This Year</string>
+    <string name="impact_date_custom">Custom Range</string>
+    <string name="btn_set_profile_location_gps">Use GPS Location</string>
+    <string name="btn_set_profile_location_map">Pick on India Map</string>
+    <string name="msg_profile_location_updated">Location coordinates updated</string>
+
+    <!-- Urgent Food & Expiring Soon Notification System -->
+    <string name="label_mark_urgent">Mark as Urgent Food</string>
+    <string name="hint_mark_urgent">Prioritizes urgent alerts and highlights food for immediate pickup</string>
+    <string name="label_pickup_deadline">Pickup Deadline (Optional short window)</string>
+    <string name="btn_select_pickup_deadline">Set Pickup Deadline (Optional)</string>
+    <string name="filter_expiry_all_available">All Available Food</string>
+    <string name="filter_expiry_normal">Normal Food</string>
+    <string name="filter_expiry_urgent">Urgent Food</string>
+    <string name="filter_expiry_soon">Expiring Soon (12-24h)</string>
+    <string name="filter_expiry_critical">Critical (&lt; 3h)</string>
+    <string name="filter_expiry_expired_history">Expired Food (History)</string>
+    <string name="filter_city_all">All Cities</string>
+    <string name="hint_filter_city">City</string>
+    <string name="legend_critical">Critical &lt;3h</string>
+    <string name="legend_urgent">Urgent</string>
+    <string name="legend_expiring_soon">Soon 12-24h</string>
+    <string name="legend_normal_veg">Normal Veg</string>
+    <string name="legend_expired">Expired</string>
+    <string name="label_expired_history_only">Expired — History Only (Not Requestable)</string>
+    <string name="notif_cat_all">All</string>
+    <string name="notif_cat_urgent">Urgent Food</string>
+    <string name="notif_cat_expiring_soon">Expiring Soon</string>
+    <string name="notif_cat_requests">Requests</string>
+    <string name="notif_cat_accepted_rejected">Accepted/Rejected</string>
+    <string name="notif_cat_pickup_updates">Pickup Updates</string>
+    <string name="notif_cat_completed">Completed Donations</string>
+    <string name="notif_cat_system_admin">System/Admin</string>
+    <string name="admin_expiry_monitor_title">Urgent &amp; Expiry Monitoring</string>
+    <string name="label_admin_expiry_monitor">Urgent: %1$d • Expiring Soon: %2$d • Critical (&lt;3h): %3$d\nExpired: %4$d • Urgent Distributed: %5$d • Expired Uncollected: %6$d</string>
+    <string name="btn_view_urgent_donations">View Urgent / Critical</string>
+    <string name="btn_view_expired_donations">View Expired Uncollected</string>
+    <string name="filter_admin_urgent_soon">Urgent / Critical / Soon</string>
+    <string name="filter_admin_expired_uncollected">Expired Uncollected</string>
 </resources>

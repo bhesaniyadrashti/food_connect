@@ -24,7 +24,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * RecyclerView adapter displaying a Donor's food donations with status-specific actions.
+ * RecyclerView adapter displaying a Donor's food donations with full quantity breakdown,
+ * request count, expiry countdown, urgent highlighting, and contextual actions.
  */
 public class DonorDonationAdapter extends RecyclerView.Adapter<DonorDonationAdapter.DonationViewHolder> {
 
@@ -83,15 +84,58 @@ public class DonorDonationAdapter extends RecyclerView.Adapter<DonorDonationAdap
             binding.tvFoodMeta.setText(String.format(
                     Locale.getDefault(),
                     "%s  •  %s",
-                    donation.getFoodType(),
-                    context.getString(R.string.label_serves_format, donation.getQuantity())
+                    donation.getEffectiveCategory(),
+                    donation.getFoodType()
             ));
+
+            int total = donation.getEffectiveTotalQuantity();
+            int reserved = donation.getEffectiveReservedQuantity();
+            int available = donation.getEffectiveAvailableQuantity();
+            int completed = donation.getCompletedQuantity();
+            String unit = donation.getEffectiveUnit();
+            if (Constants.STATUS_COMPLETED.equals(donation.getStatus()) || completed > 0) {
+                binding.tvQuantityBreakdown.setText(String.format(
+                        Locale.getDefault(),
+                        "Distributed: %d / %d %s  •  Reserved: %d  •  Left: %d",
+                        completed, total, unit, reserved, available
+                ));
+            } else {
+                binding.tvQuantityBreakdown.setText(context.getString(
+                        R.string.label_qty_breakdown_format,
+                        total,
+                        unit,
+                        reserved,
+                        available
+                ));
+            }
+
             binding.tvAddress.setText(donation.getAddress());
+            binding.tvDonationDate.setText(context.getString(
+                    R.string.label_donation_date_format,
+                    DateUtil.formatTimestamp(donation.getCreatedAt())
+            ));
 
             String expiryText = Constants.STATUS_COMPLETED.equals(donation.getStatus())
                     ? context.getString(R.string.label_packed_format, DateUtil.formatTimestamp(donation.getPackedTime()))
                     : context.getString(R.string.label_expiry_format, DateUtil.formatTimestamp(donation.getExpiryTime()));
             binding.tvExpiry.setText(expiryText);
+
+            boolean isUrgent = !Constants.STATUS_COMPLETED.equals(donation.getStatus())
+                    && !Constants.STATUS_CANCELLED.equals(donation.getStatus())
+                    && !Constants.STATUS_EXPIRED.equals(donation.getStatus())
+                    && available > 0
+                    && DateUtil.isExpiringSoon(donation.getExpiryTime());
+            binding.tvUrgentBadge.setVisibility(isUrgent ? View.VISIBLE : View.GONE);
+
+            int reqCount = donation.getRequestCount();
+            int pendingCount = donation.getPendingRequestCount();
+            if (pendingCount > 0) {
+                binding.tvRequestCount.setText(context.getString(
+                        R.string.label_requests_pending_format, reqCount, pendingCount));
+            } else {
+                binding.tvRequestCount.setText(context.getString(
+                        R.string.label_requests_received_format, reqCount));
+            }
 
             // Status Badge
             binding.tvStatusBadge.setText(donation.getStatus());
@@ -112,29 +156,26 @@ public class DonorDonationAdapter extends RecyclerView.Adapter<DonorDonationAdap
                     .into(binding.ivFoodThumb);
 
             // Action footer visibility
-            boolean isAvailable = Constants.STATUS_AVAILABLE.equals(donation.getStatus())
+            boolean canModify = reserved == 0
+                    && (Constants.STATUS_AVAILABLE.equals(donation.getStatus())
+                    || Constants.STATUS_REQUEST_RECEIVED.equals(donation.getStatus()))
                     && !DateUtil.isExpired(donation.getExpiryTime());
             boolean isCompleted = Constants.STATUS_COMPLETED.equals(donation.getStatus());
 
-            if (isAvailable) {
+            if (canModify) {
                 binding.layoutActions.setVisibility(View.VISIBLE);
                 binding.btnEdit.setVisibility(View.VISIBLE);
                 binding.btnDelete.setVisibility(View.VISIBLE);
                 binding.btnRateNgo.setVisibility(View.GONE);
                 binding.tvRatingSummary.setVisibility(View.GONE);
-            } else if (isCompleted) {
+            } else if (isCompleted && donation.getNgoRating() > 0f) {
                 binding.layoutActions.setVisibility(View.VISIBLE);
                 binding.btnEdit.setVisibility(View.GONE);
                 binding.btnDelete.setVisibility(View.GONE);
-                if (donation.getNgoRating() > 0f) {
-                    binding.btnRateNgo.setVisibility(View.GONE);
-                    binding.tvRatingSummary.setVisibility(View.VISIBLE);
-                    binding.tvRatingSummary.setText(String.format(
-                            Locale.getDefault(), "★ %.1f / 5", donation.getNgoRating()));
-                } else {
-                    binding.btnRateNgo.setVisibility(View.VISIBLE);
-                    binding.tvRatingSummary.setVisibility(View.GONE);
-                }
+                binding.btnRateNgo.setVisibility(View.GONE);
+                binding.tvRatingSummary.setVisibility(View.VISIBLE);
+                binding.tvRatingSummary.setText(String.format(
+                        Locale.getDefault(), "★ %.1f / 5", donation.getNgoRating()));
             } else {
                 binding.layoutActions.setVisibility(View.GONE);
             }

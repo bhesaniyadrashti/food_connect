@@ -1,5 +1,6 @@
 package com.foodconnect.app.fragments;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -15,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.foodconnect.app.R;
+import com.foodconnect.app.activities.UserProfileActivity;
 import com.foodconnect.app.adapters.AdminUserAdapter;
 import com.foodconnect.app.databinding.FragmentAdminUsersBinding;
 import com.foodconnect.app.models.User;
@@ -37,11 +39,12 @@ import java.util.Locale;
  */
 public class AdminUsersFragment extends Fragment implements AdminUserAdapter.OnUserActionListener {
 
-    private static final int FILTER_ALL = 0;
-    private static final int FILTER_DONORS = 1;
-    private static final int FILTER_NGOS = 2;
-    private static final int FILTER_RECEIVERS = 3;
-    private static final int FILTER_BLOCKED = 4;
+    public static final int FILTER_ALL = 0;
+    public static final int FILTER_DONORS = 1;
+    public static final int FILTER_NGOS = 2;
+    public static final int FILTER_RECEIVERS = 3;
+    public static final int FILTER_BLOCKED = 4;
+    public static final int FILTER_RECEIVERS_HELPED = 5;
 
     private FragmentAdminUsersBinding binding;
     private AdminViewModel adminViewModel;
@@ -101,6 +104,16 @@ public class AdminUsersFragment extends Fragment implements AdminUserAdapter.OnU
             }
         });
 
+        Integer requestedFilter = adminViewModel.consumeRequestedUserFilter();
+        if (requestedFilter != null) {
+            activeFilter = requestedFilter;
+            if (activeFilter == FILTER_RECEIVERS) {
+                binding.chipFilterReceivers.setChecked(true);
+            } else if (activeFilter == FILTER_RECEIVERS_HELPED) {
+                binding.chipFilterReceiversHelped.setChecked(true);
+            }
+        }
+
         binding.chipGroupUserFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.contains(R.id.chipFilterDonors)) {
                 activeFilter = FILTER_DONORS;
@@ -108,12 +121,20 @@ public class AdminUsersFragment extends Fragment implements AdminUserAdapter.OnU
                 activeFilter = FILTER_NGOS;
             } else if (checkedIds.contains(R.id.chipFilterReceivers)) {
                 activeFilter = FILTER_RECEIVERS;
+            } else if (checkedIds.contains(R.id.chipFilterReceiversHelped)) {
+                activeFilter = FILTER_RECEIVERS_HELPED;
             } else if (checkedIds.contains(R.id.chipFilterBlocked)) {
                 activeFilter = FILTER_BLOCKED;
             } else {
                 activeFilter = FILTER_ALL;
             }
             applyFilter();
+        });
+
+        adminViewModel.getAllFoodRequests().observe(getViewLifecycleOwner(), res -> {
+            if (activeFilter == FILTER_RECEIVERS_HELPED) {
+                applyFilter();
+            }
         });
 
         adminViewModel.getAllUsers().observe(getViewLifecycleOwner(), res -> {
@@ -132,6 +153,7 @@ public class AdminUsersFragment extends Fragment implements AdminUserAdapter.OnU
     }
 
     private void applyFilter() {
+        java.util.Set<String> helpedReceiverUids = adminViewModel.getReceiversHelpedUids();
         List<User> filtered = new ArrayList<>();
         for (User u : allUsers) {
             if (activeFilter == FILTER_DONORS && !Constants.ROLE_DONOR.equals(u.getRole())) {
@@ -141,6 +163,11 @@ public class AdminUsersFragment extends Fragment implements AdminUserAdapter.OnU
                 continue;
             }
             if (activeFilter == FILTER_RECEIVERS && !Constants.ROLE_RECEIVER.equals(u.getRole())) {
+                continue;
+            }
+            if (activeFilter == FILTER_RECEIVERS_HELPED
+                    && (!Constants.ROLE_RECEIVER.equals(u.getRole())
+                    || !helpedReceiverUids.contains(u.getUid()))) {
                 continue;
             }
             if (activeFilter == FILTER_BLOCKED && !u.isBlocked()) {
@@ -219,6 +246,38 @@ public class AdminUsersFragment extends Fragment implements AdminUserAdapter.OnU
                     });
                 })
                 .show();
+    }
+
+    @Override
+    public void onToggleFeatured(User user) {
+        if (!NetworkUtil.isNetworkAvailable(requireContext())) {
+            DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.error_no_internet));
+            return;
+        }
+        boolean nextFeatured = !user.isFeatured();
+        adminViewModel.setDonorFeatured(user.getUid(), nextFeatured).observe(getViewLifecycleOwner(), res -> {
+            if (res.status == Resource.Status.LOADING) {
+                showLoading(true);
+            } else {
+                showLoading(false);
+                if (res.status == Resource.Status.SUCCESS) {
+                    DialogUtil.showSuccessSnackbar(binding.getRoot(), getString(
+                            nextFeatured ? R.string.msg_donor_featured : R.string.msg_donor_unfeatured));
+                } else if (res.status == Resource.Status.ERROR) {
+                    DialogUtil.showErrorSnackbar(binding.getRoot(),
+                            res.message != null ? res.message : getString(R.string.error_generic));
+                }
+            }
+        });
+    }
+
+    @Override
+    public void onViewProfile(User user) {
+        if (user != null && user.getUid() != null) {
+            Intent intent = new Intent(requireContext(), UserProfileActivity.class);
+            intent.putExtra(Constants.EXTRA_USER_ID, user.getUid());
+            startActivity(intent);
+        }
     }
 
     private void showLoading(boolean show) {

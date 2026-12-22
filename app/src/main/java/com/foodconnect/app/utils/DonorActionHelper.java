@@ -40,10 +40,14 @@ public final class DonorActionHelper {
     }
 
     public static void showRateNgoDialog(Context context, OnRateSubmittedListener listener) {
+        showRateUserDialog(context, R.string.dialog_rate_ngo_title, listener);
+    }
+
+    public static void showRateUserDialog(Context context, int titleResId, OnRateSubmittedListener listener) {
         DialogRateNgoBinding binding = DialogRateNgoBinding.inflate(LayoutInflater.from(context));
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.dialog_rate_ngo_title)
+                .setTitle(titleResId)
                 .setView(binding.getRoot())
                 .setNegativeButton(R.string.action_cancel, null)
                 .setPositiveButton(R.string.btn_submit, null)

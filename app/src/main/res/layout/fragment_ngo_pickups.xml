@@ -6,6 +6,16 @@
     android:background="@color/md_theme_background"
     android:orientation="vertical">
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnOpenImpactDashboard"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="4dp"
+        android:text="@string/btn_view_impact" />
+
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayoutPickups"
         android:layout_width="match_parent"

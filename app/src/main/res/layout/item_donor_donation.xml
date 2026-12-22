@@ -67,35 +67,73 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tvUrgentBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/badge_urgent_food"
+                    android:textColor="@color/md_theme_error"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
                     android:id="@+id/tvFoodMeta"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:textColor="@color/md_theme_primary"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvQuantityBreakdown"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:textColor="@color/color_text_primary"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvAddress"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/color_text_secondary"
                     android:textSize="12sp" />
 
                 <TextView
+                    android:id="@+id/tvDonationDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/color_text_secondary"
+                    android:textSize="11sp" />
+
+                <TextView
                     android:id="@+id/tvExpiry"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/color_text_secondary"
-                    android:textSize="12sp" />
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/md_theme_tertiary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvRequestCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/status_accepted"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Action Footer (Edit / Delete when Available, or Rate NGO when Completed) -->
+        <!-- Action Footer (Edit / Delete when unreserved, or Rate NGO when Completed) -->
         <LinearLayout
             android:id="@+id/layoutActions"
             android:layout_width="match_parent"

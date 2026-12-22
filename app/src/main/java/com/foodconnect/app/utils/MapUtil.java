@@ -19,20 +19,59 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.gms.maps.model.BitmapDescriptor;
 import com.google.android.gms.maps.model.BitmapDescriptorFactory;
+import com.google.android.gms.maps.model.LatLng;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Shared Google Maps, Geocoder, distance calculation, custom marker, and navigation utilities.
+ * Shared Google Maps, Geocoder, India default region, Indian city presets,
+ * distance calculation, custom marker, and navigation utilities.
  */
 public final class MapUtil {
 
+    // Default map center for India (never defaults to USA)
+    public static final double INDIA_CENTER_LAT = 22.5937;
+    public static final double INDIA_CENTER_LNG = 78.9629;
+    public static final float INDIA_OVERVIEW_ZOOM = 4.8f;
+    public static final float CITY_FOCUS_ZOOM = 12.5f;
+
+    public static class CityPreset {
+        public final String name;
+        public final double lat;
+        public final double lng;
+
+        public CityPreset(String name, double lat, double lng) {
+            this.name = name;
+            this.lat = lat;
+            this.lng = lng;
+        }
+    }
+
+    public static final List<CityPreset> INDIAN_CITIES = Arrays.asList(
+            new CityPreset("Ahmedabad, Gujarat", 23.0225, 72.5714),
+            new CityPreset("Gandhinagar, Gujarat", 23.2156, 72.6369),
+            new CityPreset("Surat, Gujarat", 21.1702, 72.8311),
+            new CityPreset("Vadodara, Gujarat", 22.3072, 73.1812),
+            new CityPreset("Rajkot, Gujarat", 22.3039, 70.8022),
+            new CityPreset("Mumbai, Maharashtra", 19.0760, 72.8777),
+            new CityPreset("Pune, Maharashtra", 18.5204, 73.8567),
+            new CityPreset("Delhi NCR", 28.6139, 77.2090),
+            new CityPreset("Bengaluru, Karnataka", 12.9716, 77.5946),
+            new CityPreset("Hyderabad, Telangana", 17.3850, 78.4867),
+            new CityPreset("Jaipur, Rajasthan", 26.9124, 75.7873)
+    );
+
     public interface GeocodeCallback {
         void onResult(String addressLine);
+    }
+
+    public interface GeocodeDetailCallback {
+        void onResult(String addressLine, String city);
     }
 
     public interface ForwardGeocodeCallback {
@@ -43,6 +82,9 @@ public final class MapUtil {
     private static final ExecutorService GEOCODER_EXECUTOR = Executors.newSingleThreadExecutor();
     private static Handler mainHandler;
 
+    private MapUtil() {
+    }
+
     private static Handler getMainHandler() {
         if (mainHandler == null) {
             mainHandler = new Handler(Looper.getMainLooper());
@@ -50,7 +92,15 @@ public final class MapUtil {
         return mainHandler;
     }
 
-    private MapUtil() {
+    public static LatLng getIndiaCenter() {
+        return new LatLng(INDIA_CENTER_LAT, INDIA_CENTER_LNG);
+    }
+
+    /**
+     * Checks whether coordinates fall within India geographic bounds (lat 6..38, lng 68..98).
+     */
+    public static boolean isWithinIndiaBounds(double lat, double lng) {
+        return lat >= 6.0 && lat <= 38.0 && lng >= 68.0 && lng <= 98.0;
     }
 
     /**
@@ -61,13 +111,18 @@ public final class MapUtil {
         if ((startLat == 0.0 && startLng == 0.0) || (endLat == 0.0 && endLng == 0.0)) {
             return -1.0;
         }
-        float[] results = new float[1];
-        Location.distanceBetween(startLat, startLng, endLat, endLng, results);
-        return results[0] / 1000.0;
+        double earthRadiusKm = 6371.0;
+        double dLat = Math.toRadians(endLat - startLat);
+        double dLng = Math.toRadians(endLng - startLng);
+        double a = Math.sin(dLat / 2.0) * Math.sin(dLat / 2.0)
+                + Math.cos(Math.toRadians(startLat)) * Math.cos(Math.toRadians(endLat))
+                * Math.sin(dLng / 2.0) * Math.sin(dLng / 2.0);
+        double c = 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
+        return earthRadiusKm * c;
     }
 
     /**
-     * Formats distance cleanly as meters (< 1 km) or kilometers (e.g., "2.4 km").
+     * Formats distance cleanly as meters (< 1 km) or kilometers (e.g., "2.4 km away").
      */
     public static String formatDistance(double distanceKm) {
         if (distanceKm < 0) {
@@ -80,53 +135,82 @@ public final class MapUtil {
         return String.format(Locale.getDefault(), "%.1f km away", distanceKm);
     }
 
-    /**
-     * Reverse geocodes coordinates into a formatted street address on a background thread
-     * (using the modern Android 13+ async Geocoder API when available).
-     */
     public static void reverseGeocode(Context context, double lat, double lng, GeocodeCallback callback) {
+        reverseGeocodeWithCity(context, lat, lng, (addressLine, city) -> {
+            if (callback != null) {
+                callback.onResult(addressLine);
+            }
+        });
+    }
+
+    /**
+     * Reverse geocodes coordinates into formatted street address and city name.
+     */
+    public static void reverseGeocodeWithCity(Context context,
+                                              double lat,
+                                              double lng,
+                                              GeocodeDetailCallback callback) {
         if (context == null || callback == null) {
             return;
         }
-        Geocoder geocoder = new Geocoder(context.getApplicationContext(), Locale.getDefault());
+        Geocoder geocoder = new Geocoder(context.getApplicationContext(), new Locale("en", "IN"));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             geocoder.getFromLocation(lat, lng, 1, addresses -> {
                 String formatted = extractAddressLine(addresses);
-                getMainHandler().post(() -> callback.onResult(formatted));
+                String city = extractCityName(addresses);
+                getMainHandler().post(() -> callback.onResult(formatted, city));
             });
         } else {
             GEOCODER_EXECUTOR.execute(() -> {
                 String formatted = "";
+                String city = "";
                 try {
                     @SuppressWarnings("deprecation")
                     List<Address> addresses = geocoder.getFromLocation(lat, lng, 1);
                     formatted = extractAddressLine(addresses);
+                    city = extractCityName(addresses);
                 } catch (IOException ignored) {
                 }
-                final String result = formatted;
-                getMainHandler().post(() -> callback.onResult(result));
+                final String finalAddr = formatted;
+                final String finalCity = city;
+                getMainHandler().post(() -> callback.onResult(finalAddr, finalCity));
             });
         }
     }
 
     /**
-     * Forward geocodes a text query into coordinates and a formatted address.
+     * Forward geocodes a text query into coordinates and address, biasing towards India
+     * when a city/area name is entered without country.
      */
     public static void searchAddress(Context context, String query, ForwardGeocodeCallback callback) {
         if (context == null || callback == null || query == null || query.trim().isEmpty()) {
             return;
         }
-        Geocoder geocoder = new Geocoder(context.getApplicationContext(), Locale.getDefault());
+        String trimmed = query.trim();
+        String biasedQuery = trimmed.toLowerCase(Locale.US).contains("india")
+                ? trimmed : trimmed + ", India";
+
+        Geocoder geocoder = new Geocoder(context.getApplicationContext(), new Locale("en", "IN"));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            geocoder.getFromLocationName(query.trim(), 1, addresses ->
-                    getMainHandler().post(() -> dispatchForwardResult(addresses, callback))
-            );
+            geocoder.getFromLocationName(biasedQuery, 1, addresses -> {
+                if (addresses != null && !addresses.isEmpty()) {
+                    getMainHandler().post(() -> dispatchForwardResult(addresses, callback));
+                } else {
+                    geocoder.getFromLocationName(trimmed, 1, fallbackAddresses ->
+                            getMainHandler().post(() -> dispatchForwardResult(fallbackAddresses, callback)));
+                }
+            });
         } else {
             GEOCODER_EXECUTOR.execute(() -> {
                 List<Address> addresses = null;
                 try {
                     @SuppressWarnings("deprecation")
-                    List<Address> fetched = geocoder.getFromLocationName(query.trim(), 1);
+                    List<Address> fetched = geocoder.getFromLocationName(biasedQuery, 1);
+                    if ((fetched == null || fetched.isEmpty()) && !biasedQuery.equals(trimmed)) {
+                        @SuppressWarnings("deprecation")
+                        List<Address> fallback = geocoder.getFromLocationName(trimmed, 1);
+                        fetched = fallback;
+                    }
                     addresses = fetched;
                 } catch (IOException ignored) {
                 }
@@ -150,6 +234,22 @@ public final class MapUtil {
         if (addresses != null && !addresses.isEmpty()) {
             String line = addresses.get(0).getAddressLine(0);
             return line != null ? line : "";
+        }
+        return "";
+    }
+
+    private static String extractCityName(List<Address> addresses) {
+        if (addresses != null && !addresses.isEmpty()) {
+            Address addr = addresses.get(0);
+            if (addr.getLocality() != null && !addr.getLocality().trim().isEmpty()) {
+                return addr.getLocality().trim();
+            }
+            if (addr.getSubAdminArea() != null && !addr.getSubAdminArea().trim().isEmpty()) {
+                return addr.getSubAdminArea().trim();
+            }
+            if (addr.getAdminArea() != null && !addr.getAdminArea().trim().isEmpty()) {
+                return addr.getAdminArea().trim();
+            }
         }
         return "";
     }

@@ -68,6 +68,36 @@ public class ProfileRepository {
                                                   @NonNull String phone,
                                                   @NonNull String address,
                                                   Uri newPhotoUri) {
+        return updateFullProfile(name, phone, address, newPhotoUri,
+                false, "", "", "", "");
+    }
+
+    public LiveData<Resource<User>> updateFullProfile(@NonNull String name,
+                                                      @NonNull String phone,
+                                                      @NonNull String address,
+                                                      Uri newPhotoUri,
+                                                      boolean isBusinessDonor,
+                                                      @NonNull String businessName,
+                                                      @NonNull String businessType,
+                                                      @NonNull String businessAddress,
+                                                      @NonNull String businessDescription) {
+        return updateFullProfileWithLocation(name, phone, address, newPhotoUri,
+                isBusinessDonor, businessName, businessType, businessAddress, businessDescription,
+                0.0, 0.0, "");
+    }
+
+    public LiveData<Resource<User>> updateFullProfileWithLocation(@NonNull String name,
+                                                                  @NonNull String phone,
+                                                                  @NonNull String address,
+                                                                  Uri newPhotoUri,
+                                                                  boolean isBusinessDonor,
+                                                                  @NonNull String businessName,
+                                                                  @NonNull String businessType,
+                                                                  @NonNull String businessAddress,
+                                                                  @NonNull String businessDescription,
+                                                                  double latitude,
+                                                                  double longitude,
+                                                                  @NonNull String city) {
         MutableLiveData<Resource<User>> result = new MutableLiveData<>();
         result.setValue(Resource.loading());
 
@@ -82,7 +112,9 @@ public class ProfileRepository {
             ImageFileUtil.encodeUriToDataUriAsync(newPhotoUri, new ImageFileUtil.ImageEncodeCallback() {
                 @Override
                 public void onEncoded(String dataUri) {
-                    updateUserDocument(uid, name, phone, address, dataUri, result);
+                    updateUserDocument(uid, name, phone, address, dataUri,
+                            isBusinessDonor, businessName, businessType, businessAddress, businessDescription,
+                            latitude, longitude, city, result);
                 }
 
                 @Override
@@ -91,7 +123,9 @@ public class ProfileRepository {
                 }
             });
         } else {
-            updateUserDocument(uid, name, phone, address, null, result);
+            updateUserDocument(uid, name, phone, address, null,
+                    isBusinessDonor, businessName, businessType, businessAddress, businessDescription,
+                    latitude, longitude, city, result);
         }
 
         return result;
@@ -102,13 +136,40 @@ public class ProfileRepository {
                                     String phone,
                                     String address,
                                     String photoUrl,
+                                    boolean isBusinessDonor,
+                                    String businessName,
+                                    String businessType,
+                                    String businessAddress,
+                                    String businessDescription,
+                                    double latitude,
+                                    double longitude,
+                                    String city,
                                     MutableLiveData<Resource<User>> result) {
         Map<String, Object> updates = new HashMap<>();
         updates.put("name", name);
         updates.put("phone", phone);
         updates.put("address", address);
+        if (latitude != 0.0 || longitude != 0.0) {
+            updates.put("latitude", latitude);
+            updates.put("longitude", longitude);
+        }
+        if (city != null && !city.isEmpty()) {
+            updates.put("city", city);
+        }
         if (photoUrl != null) {
             updates.put("photoUrl", photoUrl);
+            if (isBusinessDonor) {
+                updates.put("businessLogoUrl", photoUrl);
+            }
+        }
+        if (isBusinessDonor) {
+            updates.put("businessName", businessName);
+            updates.put("businessType", businessType);
+            updates.put("businessAddress", businessAddress);
+            updates.put("businessDescription", businessDescription);
+            if (!businessAddress.isEmpty() && address.isEmpty()) {
+                updates.put("address", businessAddress);
+            }
         }
 
         DocumentReference userDoc = firestore.collection(Constants.COLLECTION_USERS).document(uid);

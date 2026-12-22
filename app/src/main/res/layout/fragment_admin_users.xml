@@ -76,6 +76,13 @@
                     android:text="@string/filter_receivers" />
 
                 <com.google.android.material.chip.Chip
+                    android:id="@+id/chipFilterReceiversHelped"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filter_receivers_helped" />
+
+                <com.google.android.material.chip.Chip
                     android:id="@+id/chipFilterBlocked"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"

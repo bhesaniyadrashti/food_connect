@@ -49,6 +49,28 @@ public final class DateUtil {
     }
 
     /**
+     * Returns true if the donation is not expired yet and will expire within the urgent window (2 hours).
+     */
+    public static boolean isExpiringSoon(Timestamp expiryTime) {
+        if (expiryTime == null) {
+            return false;
+        }
+        long remaining = expiryTime.toDate().getTime() - System.currentTimeMillis();
+        return remaining > 0 && remaining <= Constants.URGENT_EXPIRY_WINDOW_MS;
+    }
+
+    /**
+     * Returns true if the item was created within the last 24 hours.
+     */
+    public static boolean isNewlyAdded(Timestamp createdAt) {
+        if (createdAt == null) {
+            return false;
+        }
+        long ageMs = System.currentTimeMillis() - createdAt.toDate().getTime();
+        return ageMs >= 0 && ageMs <= TimeUnit.HOURS.toMillis(24);
+    }
+
+    /**
      * Returns a human-readable relative string such as "Just now", "15m ago", "2h ago", or date.
      */
     public static String getRelativeTimeAgo(Timestamp timestamp) {

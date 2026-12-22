@@ -32,6 +32,38 @@ public class ProfileViewModel extends ViewModel {
         return profileRepository.updateProfile(name, phone, address, newPhotoUri);
     }
 
+    public LiveData<Resource<User>> updateFullProfile(@NonNull String name,
+                                                      @NonNull String phone,
+                                                      @NonNull String address,
+                                                      Uri newPhotoUri,
+                                                      boolean isBusinessDonor,
+                                                      @NonNull String businessName,
+                                                      @NonNull String businessType,
+                                                      @NonNull String businessAddress,
+                                                      @NonNull String businessDescription) {
+        return profileRepository.updateFullProfile(
+                name, phone, address, newPhotoUri,
+                isBusinessDonor, businessName, businessType, businessAddress, businessDescription);
+    }
+
+    public LiveData<Resource<User>> updateFullProfileWithLocation(@NonNull String name,
+                                                                  @NonNull String phone,
+                                                                  @NonNull String address,
+                                                                  Uri newPhotoUri,
+                                                                  boolean isBusinessDonor,
+                                                                  @NonNull String businessName,
+                                                                  @NonNull String businessType,
+                                                                  @NonNull String businessAddress,
+                                                                  @NonNull String businessDescription,
+                                                                  double latitude,
+                                                                  double longitude,
+                                                                  @NonNull String city) {
+        return profileRepository.updateFullProfileWithLocation(
+                name, phone, address, newPhotoUri,
+                isBusinessDonor, businessName, businessType, businessAddress, businessDescription,
+                latitude, longitude, city);
+    }
+
     public LiveData<Resource<String>> changePassword(@NonNull String currentPassword,
                                                    @NonNull String newPassword) {
         return profileRepository.changePassword(currentPassword, newPassword);

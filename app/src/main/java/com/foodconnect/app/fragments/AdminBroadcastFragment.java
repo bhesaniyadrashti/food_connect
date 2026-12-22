@@ -115,12 +115,16 @@ public class AdminBroadcastFragment extends Fragment {
                 if (loadingDialog != null && loadingDialog.isShowing()) {
                     loadingDialog.dismiss();
                 }
-                if (res.status == Resource.Status.SUCCESS) {
+                if (res.status == Resource.Status.SUCCESS && res.data != null) {
                     binding.etBroadcastTitle.setText("");
                     binding.etBroadcastMessage.setText("");
                     binding.tilBroadcastTitle.setError(null);
                     binding.tilBroadcastMessage.setError(null);
-                    DialogUtil.showSuccessSnackbar(binding.getRoot(), getString(R.string.msg_broadcast_sent));
+                    String statusMsg = getString(
+                            R.string.msg_broadcast_saved_format,
+                            res.data.getRecipientCount()
+                    );
+                    DialogUtil.showSuccessSnackbar(binding.getRoot(), statusMsg);
                 } else if (res.status == Resource.Status.ERROR) {
                     DialogUtil.showErrorSnackbar(binding.getRoot(),
                             res.message != null ? res.message : getString(R.string.error_generic));

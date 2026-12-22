@@ -1,6 +1,7 @@
 package com.foodconnect.app.utils;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -11,17 +12,23 @@ import android.os.Build;
 import android.view.View;
 
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.TaskStackBuilder;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.foodconnect.app.R;
 import com.foodconnect.app.activities.AdminDashboardActivity;
 import com.foodconnect.app.activities.DonorDashboardActivity;
 import com.foodconnect.app.activities.DonorDonationDetailActivity;
+import com.foodconnect.app.activities.FeaturedDonorsActivity;
 import com.foodconnect.app.activities.NgoDashboardActivity;
 import com.foodconnect.app.activities.NgoDonationDetailActivity;
 import com.foodconnect.app.activities.NotificationsActivity;
 import com.foodconnect.app.activities.SplashActivity;
+import com.foodconnect.app.viewmodels.NotificationViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.badge.BadgeDrawable;
+import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -78,6 +85,7 @@ public final class NotificationHelper {
         }
     }
 
+    @SuppressLint("UnsafeOptInUsageError")
     public static void initDashboardNotifications(Activity activity,
                                                   MaterialToolbar toolbar,
                                                   ActivityResultLauncher<String> permissionLauncher) {
@@ -91,9 +99,25 @@ public final class NotificationHelper {
                 if (item.getItemId() == R.id.action_notifications) {
                     activity.startActivity(new Intent(activity, NotificationsActivity.class));
                     return true;
+                } else if (item.getItemId() == R.id.action_featured_donors) {
+                    activity.startActivity(new Intent(activity, FeaturedDonorsActivity.class));
+                    return true;
                 }
                 return false;
             });
+
+            if (activity instanceof AppCompatActivity) {
+                AppCompatActivity appCompat = (AppCompatActivity) activity;
+                NotificationViewModel notifVm = new ViewModelProvider(appCompat).get(NotificationViewModel.class);
+                BadgeDrawable badge = BadgeDrawable.create(activity);
+                badge.setVisible(false);
+                toolbar.post(() -> BadgeUtils.attachBadgeDrawable(badge, toolbar, R.id.action_notifications));
+                notifVm.getUnreadCount().observe(appCompat, count -> {
+                    int unread = count != null ? count : 0;
+                    badge.setNumber(unread);
+                    badge.setVisible(unread > 0);
+                });
+            }
         }
     }
 
@@ -123,15 +147,25 @@ public final class NotificationHelper {
             return new Intent(context, SplashActivity.class);
         }
 
-        if (Constants.NOTIF_TYPE_NEW_DONATION.equals(type)
+        if ((Constants.NOTIF_TYPE_NEW_DONATION.equals(type)
+                || Constants.NOTIF_TYPE_EXPIRY_SOON.equals(type)
+                || Constants.NOTIF_TYPE_URGENT_EXPIRY.equals(type)
+                || Constants.NOTIF_TYPE_CRITICAL_EXPIRY.equals(type)
+                || Constants.NOTIF_TYPE_FOOD_EXPIRED.equals(type))
                 && donationId != null && !donationId.isEmpty()) {
-            Intent intent = new Intent(context, NgoDonationDetailActivity.class);
+            Class<?> target = Constants.ROLE_DONOR.equals(cachedRole)
+                    ? DonorDonationDetailActivity.class
+                    : NgoDonationDetailActivity.class;
+            Intent intent = new Intent(context, target);
             intent.putExtra(Constants.EXTRA_DONATION_ID, donationId);
             return intent;
         }
 
         if ((Constants.NOTIF_TYPE_DONATION_ACCEPTED.equals(type)
-                || Constants.NOTIF_TYPE_DONATION_STATUS.equals(type))
+                || Constants.NOTIF_TYPE_DONATION_STATUS.equals(type)
+                || Constants.NOTIF_TYPE_FOOD_REQUEST.equals(type)
+                || Constants.NOTIF_TYPE_REQUEST_ACCEPTED.equals(type)
+                || Constants.NOTIF_TYPE_REQUEST_REJECTED.equals(type))
                 && donationId != null && !donationId.isEmpty()) {
             Class<?> target = isCollectorRole(cachedRole)
                     ? NgoDonationDetailActivity.class
@@ -158,15 +192,25 @@ public final class NotificationHelper {
                                                          String role,
                                                          String type,
                                                          String donationId) {
-        if (Constants.NOTIF_TYPE_NEW_DONATION.equals(type)
+        if ((Constants.NOTIF_TYPE_NEW_DONATION.equals(type)
+                || Constants.NOTIF_TYPE_EXPIRY_SOON.equals(type)
+                || Constants.NOTIF_TYPE_URGENT_EXPIRY.equals(type)
+                || Constants.NOTIF_TYPE_CRITICAL_EXPIRY.equals(type)
+                || Constants.NOTIF_TYPE_FOOD_EXPIRED.equals(type))
                 && donationId != null && !donationId.isEmpty()) {
-            Intent intent = new Intent(context, NgoDonationDetailActivity.class);
+            Class<?> target = Constants.ROLE_DONOR.equals(role)
+                    ? DonorDonationDetailActivity.class
+                    : NgoDonationDetailActivity.class;
+            Intent intent = new Intent(context, target);
             intent.putExtra(Constants.EXTRA_DONATION_ID, donationId);
             return intent;
         }
 
         if ((Constants.NOTIF_TYPE_DONATION_ACCEPTED.equals(type)
-                || Constants.NOTIF_TYPE_DONATION_STATUS.equals(type))
+                || Constants.NOTIF_TYPE_DONATION_STATUS.equals(type)
+                || Constants.NOTIF_TYPE_FOOD_REQUEST.equals(type)
+                || Constants.NOTIF_TYPE_REQUEST_ACCEPTED.equals(type)
+                || Constants.NOTIF_TYPE_REQUEST_REJECTED.equals(type))
                 && donationId != null && !donationId.isEmpty()) {
             Class<?> target = isCollectorRole(role)
                     ? NgoDonationDetailActivity.class

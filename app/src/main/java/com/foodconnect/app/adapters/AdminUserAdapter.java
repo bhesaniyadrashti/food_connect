@@ -29,6 +29,8 @@ public class AdminUserAdapter extends RecyclerView.Adapter<AdminUserAdapter.User
     public interface OnUserActionListener {
         void onToggleBlock(User user);
         void onDeleteUser(User user);
+        void onToggleFeatured(User user);
+        void onViewProfile(User user);
     }
 
     private final List<User> items = new ArrayList<>();
@@ -78,13 +80,24 @@ public class AdminUserAdapter extends RecyclerView.Adapter<AdminUserAdapter.User
             Context context = binding.getRoot().getContext();
             boolean isSelf = currentAdminUid.equals(user.getUid());
 
-            String displayName = user.getName() != null ? user.getName() : "";
+            String displayName = user.getDisplayIdentity();
+            if (user.isBusinessDonor() && user.getName() != null && !user.getName().isEmpty()) {
+                displayName = displayName + " • " + user.getName();
+            }
             if (isSelf) {
                 displayName = displayName + " (" + context.getString(R.string.label_you_badge) + ")";
             }
             binding.tvUserName.setText(displayName);
             binding.tvUserEmail.setText(user.getEmail());
-            binding.tvUserPhone.setText(user.getPhone());
+
+            String phoneText = user.getPhone() != null ? user.getPhone() : "";
+            if (user.getVerificationBadge() != null && !user.getVerificationBadge().isEmpty()) {
+                phoneText = phoneText + " • " + user.getVerificationBadge();
+            }
+            if (user.isFeatured()) {
+                phoneText = phoneText + " • " + context.getString(R.string.label_featured_badge);
+            }
+            binding.tvUserPhone.setText(phoneText);
 
             String role = user.getRole() != null ? user.getRole() : Constants.ROLE_DONOR;
             binding.tvRoleBadge.setText(role);
@@ -118,6 +131,13 @@ public class AdminUserAdapter extends RecyclerView.Adapter<AdminUserAdapter.User
                 binding.layoutUserActions.setVisibility(View.GONE);
             } else {
                 binding.layoutUserActions.setVisibility(View.VISIBLE);
+                if (Constants.ROLE_DONOR.equals(role)) {
+                    binding.btnToggleFeatured.setVisibility(View.VISIBLE);
+                    binding.btnToggleFeatured.setText(
+                            user.isFeatured() ? R.string.btn_unfeature_donor : R.string.btn_feature_donor);
+                } else {
+                    binding.btnToggleFeatured.setVisibility(View.GONE);
+                }
                 binding.btnToggleBlock.setText(user.isBlocked() ? R.string.btn_unblock : R.string.btn_block);
                 int blockColor = ContextCompat.getColor(
                         context,
@@ -129,6 +149,8 @@ public class AdminUserAdapter extends RecyclerView.Adapter<AdminUserAdapter.User
                 );
             }
 
+            binding.getRoot().setOnClickListener(v -> listener.onViewProfile(user));
+            DialogUtil.setSafeOnClickListener(binding.btnToggleFeatured, v -> listener.onToggleFeatured(user));
             DialogUtil.setSafeOnClickListener(binding.btnToggleBlock, v -> listener.onToggleBlock(user));
             DialogUtil.setSafeOnClickListener(binding.btnDeleteUser, v -> listener.onDeleteUser(user));
         }

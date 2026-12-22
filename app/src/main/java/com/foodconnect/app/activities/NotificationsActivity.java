@@ -13,6 +13,7 @@ import com.foodconnect.app.adapters.NotificationAdapter;
 import com.foodconnect.app.databinding.ActivityNotificationsBinding;
 import com.foodconnect.app.models.AppNotification;
 import com.foodconnect.app.utils.DialogUtil;
+import com.foodconnect.app.utils.ExpiryClassifier;
 import com.foodconnect.app.utils.NetworkUtil;
 import com.foodconnect.app.utils.NotificationHelper;
 import com.foodconnect.app.utils.Resource;
@@ -29,6 +30,8 @@ public class NotificationsActivity extends AppCompatActivity {
     private ActivityNotificationsBinding binding;
     private NotificationViewModel viewModel;
     private NotificationAdapter adapter;
+    private String selectedCategory = ExpiryClassifier.NOTIF_CAT_ALL;
+    private List<AppNotification> allNotifications = Collections.emptyList();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,7 +57,28 @@ public class NotificationsActivity extends AppCompatActivity {
         });
 
         DialogUtil.setSafeOnClickListener(binding.btnMarkAllRead, v ->
-                viewModel.markAllAsRead(adapter.getCurrentItems()));
+                viewModel.markAllAsRead(allNotifications));
+
+        binding.chipGroupNotifCategory.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.contains(R.id.chipNotifUrgent)) {
+                selectedCategory = ExpiryClassifier.NOTIF_CAT_URGENT;
+            } else if (checkedIds.contains(R.id.chipNotifExpiringSoon)) {
+                selectedCategory = ExpiryClassifier.NOTIF_CAT_EXPIRING_SOON;
+            } else if (checkedIds.contains(R.id.chipNotifRequests)) {
+                selectedCategory = ExpiryClassifier.NOTIF_CAT_REQUESTS;
+            } else if (checkedIds.contains(R.id.chipNotifAcceptedRejected)) {
+                selectedCategory = ExpiryClassifier.NOTIF_CAT_ACCEPTED_REJECTED;
+            } else if (checkedIds.contains(R.id.chipNotifPickupUpdates)) {
+                selectedCategory = ExpiryClassifier.NOTIF_CAT_PICKUP_UPDATES;
+            } else if (checkedIds.contains(R.id.chipNotifCompleted)) {
+                selectedCategory = ExpiryClassifier.NOTIF_CAT_COMPLETED;
+            } else if (checkedIds.contains(R.id.chipNotifSystemAdmin)) {
+                selectedCategory = ExpiryClassifier.NOTIF_CAT_SYSTEM_ADMIN;
+            } else {
+                selectedCategory = ExpiryClassifier.NOTIF_CAT_ALL;
+            }
+            applyCategoryFilter();
+        });
 
         observeNotifications();
     }
@@ -65,12 +89,11 @@ public class NotificationsActivity extends AppCompatActivity {
                 binding.swipeRefresh.setRefreshing(true);
             } else if (res.status == Resource.Status.SUCCESS) {
                 binding.swipeRefresh.setRefreshing(false);
-                List<AppNotification> list = res.data != null ? res.data : Collections.emptyList();
-                adapter.submitList(list);
-                binding.layoutEmptyState.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+                allNotifications = res.data != null ? res.data : Collections.emptyList();
+                applyCategoryFilter();
 
                 boolean hasUnread = false;
-                for (AppNotification n : list) {
+                for (AppNotification n : allNotifications) {
                     if (!n.isRead()) {
                         hasUnread = true;
                         break;
@@ -83,6 +106,13 @@ public class NotificationsActivity extends AppCompatActivity {
                         res.message != null ? res.message : getString(R.string.error_generic));
             }
         });
+    }
+
+    private void applyCategoryFilter() {
+        List<AppNotification> filtered = ExpiryClassifier.filterNotificationsByCategory(
+                allNotifications, selectedCategory);
+        adapter.submitList(filtered);
+        binding.layoutEmptyState.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private void handleNotificationClick(AppNotification notification) {

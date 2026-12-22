@@ -8,6 +8,7 @@ import com.foodconnect.app.models.Donation;
 import com.foodconnect.app.models.User;
 import com.foodconnect.app.utils.Constants;
 import com.foodconnect.app.utils.DateUtil;
+import com.foodconnect.app.utils.ExpiryClassifier;
 import com.foodconnect.app.utils.Resource;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -15,16 +16,16 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
-import com.google.firebase.firestore.Query;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Repository for NGO operations: observing available donations, observing accepted pickups,
- * fetching donor contact details, and atomic Firestore transactions for accepting & updating status.
+ * Repository for NGO and Receiver operations: observing all eligible available & partially
+ * reserved donations without composite index errors, syncing location, and observing community map users.
  */
 public class NgoRepository {
 
@@ -33,34 +34,86 @@ public class NgoRepository {
 
     private final FirebaseAuth firebaseAuth;
     private final FirebaseFirestore firestore;
+    private final UrgentExpiryCoordinator urgentExpiryCoordinator;
 
     public NgoRepository() {
         this.firebaseAuth = FirebaseAuth.getInstance();
         this.firestore = FirebaseFirestore.getInstance();
+        this.urgentExpiryCoordinator = new UrgentExpiryCoordinator();
     }
 
+    /**
+     * Observes donations for collector discovery (includes active eligible items plus Expired items
+     * so explicit "Expired Food (History)" filter works cleanly while active queries exclude expired stock).
+     */
     public ListenerRegistration observeAvailableDonations(MutableLiveData<Resource<List<Donation>>> targetLiveData) {
         targetLiveData.setValue(Resource.loading());
 
         return firestore.collection(Constants.COLLECTION_DONATIONS)
-                .whereEqualTo("status", Constants.STATUS_AVAILABLE)
-                .orderBy("expiryTime", Query.Direction.ASCENDING)
+                .limit(300)
                 .addSnapshotListener((snapshots, error) -> {
                     if (error != null) {
                         targetLiveData.setValue(Resource.error(getFriendlyError(error)));
                         return;
                     }
-                    List<Donation> available = new ArrayList<>();
+                    List<Donation> discoveryPool = new ArrayList<>();
+                    long nowMs = System.currentTimeMillis();
                     if (snapshots != null) {
                         for (DocumentSnapshot doc : snapshots.getDocuments()) {
                             Donation d = doc.toObject(Donation.class);
-                            if (d != null && !DateUtil.isExpired(d.getExpiryTime())) {
-                                d.setId(doc.getId());
-                                available.add(d);
+                            if (d == null) {
+                                continue;
+                            }
+                            d.setId(doc.getId());
+                            String st = d.getStatus();
+                            if (Constants.STATUS_COMPLETED.equals(st)
+                                    || Constants.STATUS_CANCELLED.equals(st)) {
+                                continue;
+                            }
+                            if (ExpiryClassifier.isExpiredAt(d, nowMs)) {
+                                if (!Constants.STATUS_EXPIRED.equals(st) || !d.isExpiredAlertSent()) {
+                                    d.setStatus(Constants.STATUS_EXPIRED);
+                                    urgentExpiryCoordinator.expireDonationAndPendingRequests(d);
+                                }
+                                discoveryPool.add(d);
+                                continue;
+                            }
+                            if (!Constants.STATUS_FULLY_RESERVED.equals(st)
+                                    && d.getEffectiveAvailableQuantity() > 0) {
+                                urgentExpiryCoordinator.evaluateAndDispatch(d);
+                                discoveryPool.add(d);
                             }
                         }
                     }
-                    targetLiveData.setValue(Resource.success(available));
+                    Collections.sort(discoveryPool, (a, b) -> {
+                        long ea = a.getExpiryTime() != null ? a.getExpiryTime().toDate().getTime() : Long.MAX_VALUE;
+                        long eb = b.getExpiryTime() != null ? b.getExpiryTime().toDate().getTime() : Long.MAX_VALUE;
+                        return Long.compare(ea, eb);
+                    });
+                    targetLiveData.setValue(Resource.success(discoveryPool));
+                });
+    }
+
+    /**
+     * Observes active Donors, NGOs, and Receivers with valid coordinates for community map markers.
+     */
+    public ListenerRegistration observeCommunityUsers(MutableLiveData<List<User>> targetLiveData) {
+        return firestore.collection(Constants.COLLECTION_USERS)
+                .limit(200)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null || snapshots == null) {
+                        return;
+                    }
+                    List<User> list = new ArrayList<>();
+                    for (DocumentSnapshot doc : snapshots.getDocuments()) {
+                        User u = doc.toObject(User.class);
+                        if (u != null && !u.isBlocked()
+                                && (u.getLatitude() != 0.0 || u.getLongitude() != 0.0)) {
+                            u.setUid(doc.getId());
+                            list.add(u);
+                        }
+                    }
+                    targetLiveData.setValue(list);
                 });
     }
 
@@ -75,7 +128,6 @@ public class NgoRepository {
 
         return firestore.collection(Constants.COLLECTION_DONATIONS)
                 .whereEqualTo("acceptedBy", currentUser.getUid())
-                .orderBy("createdAt", Query.Direction.DESCENDING)
                 .addSnapshotListener((snapshots, error) -> {
                     if (error != null) {
                         targetLiveData.setValue(Resource.error(getFriendlyError(error)));
@@ -91,6 +143,11 @@ public class NgoRepository {
                             }
                         }
                     }
+                    Collections.sort(list, (a, b) -> {
+                        long ta = a.getCreatedAt() != null ? a.getCreatedAt().toDate().getTime() : 0L;
+                        long tb = b.getCreatedAt() != null ? b.getCreatedAt().toDate().getTime() : 0L;
+                        return Long.compare(tb, ta);
+                    });
                     targetLiveData.setValue(Resource.success(list));
                 });
     }
@@ -109,6 +166,13 @@ public class NgoRepository {
                         return;
                     }
                     d.setId(doc.getId());
+                    if (!Constants.STATUS_COMPLETED.equals(d.getStatus())
+                            && !Constants.STATUS_CANCELLED.equals(d.getStatus())
+                            && !Constants.STATUS_EXPIRED.equals(d.getStatus())
+                            && DateUtil.isExpired(d.getExpiryTime())) {
+                        d.setStatus(Constants.STATUS_EXPIRED);
+                        urgentExpiryCoordinator.expireDonationAndPendingRequests(d);
+                    }
                     result.setValue(Resource.success(d));
                 })
                 .addOnFailureListener(e -> result.setValue(Resource.error(getFriendlyError(e))));
@@ -137,49 +201,6 @@ public class NgoRepository {
         return result;
     }
 
-    /**
-     * Atomically accepts an Available donation inside a Firestore transaction so two NGOs
-     * cannot claim the same donation simultaneously.
-     */
-    public LiveData<Resource<String>> acceptDonation(@NonNull String donationId) {
-        MutableLiveData<Resource<String>> result = new MutableLiveData<>();
-        result.setValue(Resource.loading());
-
-        FirebaseUser currentUser = firebaseAuth.getCurrentUser();
-        if (currentUser == null) {
-            result.setValue(Resource.error("User session expired."));
-            return result;
-        }
-
-        String ngoUid = currentUser.getUid();
-        DocumentReference docRef = firestore.collection(Constants.COLLECTION_DONATIONS).document(donationId);
-
-        firestore.runTransaction(transaction -> {
-            DocumentSnapshot snap = transaction.get(docRef);
-            Donation donation = snap.toObject(Donation.class);
-            if (donation == null) {
-                throw new IllegalStateException("Donation no longer exists.");
-            }
-            if (!Constants.STATUS_AVAILABLE.equals(donation.getStatus())) {
-                throw new IllegalStateException(ERR_ALREADY_ACCEPTED);
-            }
-            if (DateUtil.isExpired(donation.getExpiryTime())) {
-                throw new IllegalStateException(ERR_DONATION_EXPIRED);
-            }
-            Map<String, Object> updates = new HashMap<>();
-            updates.put("status", Constants.STATUS_ACCEPTED);
-            updates.put("acceptedBy", ngoUid);
-            transaction.update(docRef, updates);
-            return null;
-        }).addOnSuccessListener(unused -> result.setValue(Resource.success(Constants.STATUS_ACCEPTED)))
-                .addOnFailureListener(e -> result.setValue(Resource.error(getFriendlyError(e))));
-
-        return result;
-    }
-
-    /**
-     * Atomically advances or cancels an accepted donation's status for the owning NGO.
-     */
     public LiveData<Resource<String>> updatePickupStatus(@NonNull String donationId,
                                                          @NonNull String expectedCurrentStatus,
                                                          @NonNull String newStatus) {

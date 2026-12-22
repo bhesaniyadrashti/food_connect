@@ -59,6 +59,20 @@
                 android:text="@string/tab_completed" />
 
             <com.google.android.material.chip.Chip
+                android:id="@+id/chipStatusUrgentSoon"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filter_admin_urgent_soon" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipStatusExpiredUncollected"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filter_admin_expired_uncollected" />
+
+            <com.google.android.material.chip.Chip
                 android:id="@+id/chipStatusExpired"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"

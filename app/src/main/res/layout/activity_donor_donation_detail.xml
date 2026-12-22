@@ -88,6 +88,15 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvQtySummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/color_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
                         android:id="@+id/tvDescription"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -145,10 +154,11 @@
                     android:padding="@dimen/spacing_md">
 
                     <TextView
+                        android:id="@+id/tvCollectorCardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-bold"
-                        android:text="@string/label_accepted_ngo"
+                        android:text="@string/label_collector_details"
                         android:textColor="@color/md_theme_primary"
                         android:textSize="14sp" />
 
@@ -191,7 +201,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_sm"
-                        android:text="@string/btn_call_ngo"
+                        android:text="@string/btn_call_collector"
                         app:icon="@drawable/ic_phone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -252,7 +262,107 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Edit / Delete Controls (Only when Available) -->
+            <!-- Incoming Food Requests -->
+            <TextView
+                android:id="@+id/tvIncomingRequestsHeading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:fontFamily="sans-serif-bold"
+                android:text="@string/label_incoming_requests"
+                android:textColor="@color/color_text_primary"
+                android:textSize="16sp" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupRequestFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReqAll"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="@string/filter_req_all" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReqNgo"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_req_ngo" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReqReceiver"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_req_receiver" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReqPending"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_req_pending" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReqAccepted"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_req_accepted" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReqRejected"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_req_rejected" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReqCancelled"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_req_cancelled" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReqCompleted"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/filter_req_completed" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/tvNoRequests"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:text="@string/empty_donation_requests"
+                android:textColor="@color/color_text_secondary"
+                android:textSize="13sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerDonationRequests"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:nestedScrollingEnabled="false" />
+
+            <!-- Edit / Delete Controls (Only when unreserved) -->
             <LinearLayout
                 android:id="@+id/layoutOwnerActions"
                 android:layout_width="match_parent"

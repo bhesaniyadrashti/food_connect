@@ -28,12 +28,14 @@ import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.gms.tasks.CancellationTokenSource;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Locale;
 
 /**
- * Interactive map picker allowing users to tap, drag a marker, search an address,
- * or center on GPS, then reverse-geocode and return the selected coordinates & address.
+ * Interactive map picker defaulting to India (never USA), using device GPS when granted,
+ * supporting Indian city quick selection, address search, marker drag, and manual selection
+ * when location permission is denied.
  */
 public class MapPickerActivity extends AppCompatActivity implements OnMapReadyCallback {
 
@@ -55,14 +57,18 @@ public class MapPickerActivity extends AppCompatActivity implements OnMapReadyCa
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
                 if (PermissionUtil.hasLocationPermission(this)) {
                     enableMyLocationAndCenter();
-                } else if (!PermissionUtil.shouldShowLocationRationale(this)) {
-                    PermissionUtil.showSettingsRedirectDialog(
-                            this,
-                            getString(R.string.permission_location_title),
-                            getString(R.string.permission_location_rationale)
-                    );
                 } else {
-                    DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.permission_location_rationale));
+                    showIndiaOverviewIfUnset();
+                    if (!PermissionUtil.shouldShowLocationRationale(this)) {
+                        PermissionUtil.showSettingsRedirectDialog(
+                                this,
+                                getString(R.string.permission_location_title),
+                                getString(R.string.msg_location_permission_denied_manual)
+                        );
+                    } else {
+                        DialogUtil.showErrorSnackbar(
+                                binding.getRoot(), getString(R.string.msg_location_permission_denied_manual));
+                    }
                 }
             });
 
@@ -100,6 +106,7 @@ public class MapPickerActivity extends AppCompatActivity implements OnMapReadyCa
     private void setupListeners() {
         DialogUtil.setSafeOnClickListener(binding.fabMyLocation, v -> requestLocationPermissionOrCenter());
         DialogUtil.setSafeOnClickListener(binding.btnSearchAddress, v -> performAddressSearch());
+        DialogUtil.setSafeOnClickListener(binding.btnSelectCity, v -> showCityPickerDialog());
         binding.etSearchAddress.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 performAddressSearch();
@@ -115,6 +122,10 @@ public class MapPickerActivity extends AppCompatActivity implements OnMapReadyCa
         this.googleMap = map;
         googleMap.getUiSettings().setZoomControlsEnabled(true);
         googleMap.getUiSettings().setMyLocationButtonEnabled(false);
+
+        // Immediately focus on India region so the map never flashes the USA
+        googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(
+                MapUtil.getIndiaCenter(), MapUtil.INDIA_OVERVIEW_ZOOM));
 
         googleMap.setOnMapClickListener(latLng -> placeOrMoveMarker(latLng, true));
         googleMap.setOnMarkerDragListener(new GoogleMap.OnMarkerDragListener() {
@@ -142,6 +153,32 @@ public class MapPickerActivity extends AppCompatActivity implements OnMapReadyCa
         }
     }
 
+    private void showIndiaOverviewIfUnset() {
+        if (googleMap != null && selectedLat == 0.0 && selectedLng == 0.0) {
+            googleMap.animateCamera(CameraUpdateFactory.newLatLngZoom(
+                    MapUtil.getIndiaCenter(), MapUtil.INDIA_OVERVIEW_ZOOM));
+        }
+    }
+
+    private void showCityPickerDialog() {
+        String[] cityNames = new String[MapUtil.INDIAN_CITIES.size()];
+        for (int i = 0; i < MapUtil.INDIAN_CITIES.size(); i++) {
+            cityNames[i] = MapUtil.INDIAN_CITIES.get(i).name;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.title_select_city)
+                .setItems(cityNames, (dialog, which) -> {
+                    MapUtil.CityPreset city = MapUtil.INDIAN_CITIES.get(which);
+                    selectedAddress = city.name;
+                    placeOrMoveMarker(new LatLng(city.lat, city.lng), true);
+                    if (googleMap != null) {
+                        googleMap.animateCamera(CameraUpdateFactory.newLatLngZoom(
+                                new LatLng(city.lat, city.lng), MapUtil.CITY_FOCUS_ZOOM));
+                    }
+                })
+                .show();
+    }
+
     private void requestLocationPermissionOrCenter() {
         if (PermissionUtil.hasLocationPermission(this)) {
             enableMyLocationAndCenter();
@@ -162,11 +199,28 @@ public class MapPickerActivity extends AppCompatActivity implements OnMapReadyCa
                         LatLng current = new LatLng(location.getLatitude(), location.getLongitude());
                         placeOrMoveMarker(current, true);
                     } else {
-                        DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.msg_location_fetch_failed));
+                        fallbackToLastLocation();
                     }
                 })
-                .addOnFailureListener(e ->
-                        DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.msg_location_fetch_failed)));
+                .addOnFailureListener(e -> fallbackToLastLocation());
+    }
+
+    @SuppressLint("MissingPermission")
+    private void fallbackToLastLocation() {
+        fusedLocationClient.getLastLocation()
+                .addOnSuccessListener(lastLoc -> {
+                    if (lastLoc != null) {
+                        LatLng current = new LatLng(lastLoc.getLatitude(), lastLoc.getLongitude());
+                        placeOrMoveMarker(current, true);
+                    } else {
+                        showIndiaOverviewIfUnset();
+                        DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.msg_no_gps_manual));
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    showIndiaOverviewIfUnset();
+                    DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.msg_no_gps_manual));
+                });
     }
 
     private void performAddressSearch() {
@@ -226,7 +280,9 @@ public class MapPickerActivity extends AppCompatActivity implements OnMapReadyCa
         binding.tvResolvedCoords.setText(String.format(Locale.US, "%.5f, %.5f", selectedLat, selectedLng));
 
         MapUtil.reverseGeocode(this, selectedLat, selectedLng, addressLine -> {
-            selectedAddress = addressLine != null ? addressLine : "";
+            if (addressLine != null && !addressLine.isEmpty()) {
+                selectedAddress = addressLine;
+            }
             updateAddressDisplay();
         });
     }

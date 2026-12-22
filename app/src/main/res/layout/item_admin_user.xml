@@ -108,6 +108,15 @@
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnToggleFeatured"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/btn_feature_donor"
+                android:textColor="@color/md_theme_primary"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnToggleBlock"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"

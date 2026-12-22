@@ -2,6 +2,7 @@ package com.foodconnect.app.viewmodels;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
@@ -13,17 +14,30 @@ import com.google.firebase.firestore.ListenerRegistration;
 import java.util.List;
 
 /**
- * ViewModel exposing real-time notifications and read-state actions.
+ * ViewModel exposing real-time notifications, unread counts, and read-state actions.
  */
 public class NotificationViewModel extends ViewModel {
 
     private final NotificationRepository repository;
     private final MutableLiveData<Resource<List<AppNotification>>> notificationsLiveData =
             new MutableLiveData<>();
+    private final MediatorLiveData<Integer> unreadCountLiveData = new MediatorLiveData<>();
     private ListenerRegistration listenerRegistration;
 
     public NotificationViewModel() {
         this.repository = new NotificationRepository();
+        unreadCountLiveData.setValue(0);
+        unreadCountLiveData.addSource(notificationsLiveData, res -> {
+            if (res != null && res.status == Resource.Status.SUCCESS && res.data != null) {
+                int count = 0;
+                for (AppNotification n : res.data) {
+                    if (!n.isRead()) {
+                        count++;
+                    }
+                }
+                unreadCountLiveData.setValue(count);
+            }
+        });
     }
 
     public LiveData<Resource<List<AppNotification>>> getNotifications() {
@@ -31,6 +45,11 @@ public class NotificationViewModel extends ViewModel {
             listenerRegistration = repository.observeMyNotifications(notificationsLiveData);
         }
         return notificationsLiveData;
+    }
+
+    public LiveData<Integer> getUnreadCount() {
+        getNotifications();
+        return unreadCountLiveData;
     }
 
     public void refresh() {

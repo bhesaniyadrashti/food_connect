@@ -21,6 +21,7 @@ import com.foodconnect.app.models.Donation;
 import com.foodconnect.app.utils.Constants;
 import com.foodconnect.app.utils.DialogUtil;
 import com.foodconnect.app.utils.DonorActionHelper;
+import com.foodconnect.app.utils.ExpiryClassifier;
 import com.foodconnect.app.utils.NetworkUtil;
 import com.foodconnect.app.utils.Resource;
 import com.foodconnect.app.viewmodels.AdminViewModel;
@@ -34,6 +35,9 @@ import java.util.List;
  * Admin screen to inspect and moderate all donations across the platform.
  */
 public class AdminDonationsFragment extends Fragment implements AdminDonationAdapter.OnDonationAdminActionListener {
+
+    public static final String FILTER_URGENT_ACTIVE = "URGENT_ACTIVE";
+    public static final String FILTER_EXPIRED_UNCOLLECTED = "EXPIRED_UNCOLLECTED";
 
     private FragmentAdminDonationsBinding binding;
     private AdminViewModel adminViewModel;
@@ -82,6 +86,10 @@ public class AdminDonationsFragment extends Fragment implements AdminDonationAda
                 statusFilter = Constants.STATUS_PICKED_UP;
             } else if (checkedIds.contains(R.id.chipStatusCompleted)) {
                 statusFilter = Constants.STATUS_COMPLETED;
+            } else if (checkedIds.contains(R.id.chipStatusUrgentSoon)) {
+                statusFilter = FILTER_URGENT_ACTIVE;
+            } else if (checkedIds.contains(R.id.chipStatusExpiredUncollected)) {
+                statusFilter = FILTER_EXPIRED_UNCOLLECTED;
             } else if (checkedIds.contains(R.id.chipStatusExpired)) {
                 statusFilter = "PAST_INACTIVE";
             } else {
@@ -89,6 +97,15 @@ public class AdminDonationsFragment extends Fragment implements AdminDonationAda
             }
             applyFilter();
         });
+
+        String requestedFilter = adminViewModel.consumeRequestedDonationFilter();
+        if (FILTER_URGENT_ACTIVE.equals(requestedFilter)) {
+            binding.chipStatusUrgentSoon.setChecked(true);
+            statusFilter = FILTER_URGENT_ACTIVE;
+        } else if (FILTER_EXPIRED_UNCOLLECTED.equals(requestedFilter)) {
+            binding.chipStatusExpiredUncollected.setChecked(true);
+            statusFilter = FILTER_EXPIRED_UNCOLLECTED;
+        }
 
         adminViewModel.getUserMap().observe(getViewLifecycleOwner(), map -> adapter.setUserMap(map));
         adminViewModel.getAllDonations().observe(getViewLifecycleOwner(), res -> {
@@ -108,9 +125,28 @@ public class AdminDonationsFragment extends Fragment implements AdminDonationAda
 
     private void applyFilter() {
         List<Donation> filtered = new ArrayList<>();
+        long nowMs = System.currentTimeMillis();
         for (Donation d : allDonations) {
             if (statusFilter.isEmpty()) {
                 filtered.add(d);
+            } else if (FILTER_URGENT_ACTIVE.equals(statusFilter)) {
+                if (ExpiryClassifier.isEligibleActive(d, nowMs)) {
+                    String tier = ExpiryClassifier.classify(d, nowMs);
+                    if (ExpiryClassifier.TIER_CRITICAL.equals(tier)
+                            || ExpiryClassifier.TIER_URGENT.equals(tier)
+                            || ExpiryClassifier.TIER_EXPIRING_SOON.equals(tier)) {
+                        filtered.add(d);
+                    }
+                }
+            } else if (FILTER_EXPIRED_UNCOLLECTED.equals(statusFilter)) {
+                String tier = ExpiryClassifier.classify(d, nowMs);
+                boolean isExp = Constants.STATUS_EXPIRED.equals(d.getStatus())
+                        || (!Constants.STATUS_COMPLETED.equals(d.getStatus())
+                        && !Constants.STATUS_CANCELLED.equals(d.getStatus())
+                        && ExpiryClassifier.TIER_EXPIRED.equals(tier));
+                if (isExp && d.getCompletedQuantity() == 0) {
+                    filtered.add(d);
+                }
             } else if ("PAST_INACTIVE".equals(statusFilter)) {
                 if (Constants.STATUS_EXPIRED.equals(d.getStatus())
                         || Constants.STATUS_CANCELLED.equals(d.getStatus())) {

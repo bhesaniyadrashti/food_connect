@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -56,6 +57,7 @@ public class AddEditDonationActivity extends AppCompatActivity {
     private static final String STATE_EXISTING_URL = "state_existing_url";
     private static final String STATE_PACKED_MS = "state_packed_ms";
     private static final String STATE_EXPIRY_MS = "state_expiry_ms";
+    private static final String STATE_DEADLINE_MS = "state_deadline_ms";
     private static final String STATE_LAT = "state_lat";
     private static final String STATE_LNG = "state_lng";
 
@@ -71,8 +73,10 @@ public class AddEditDonationActivity extends AppCompatActivity {
     private Uri pendingCameraUri = null;
     private long packedTimeMs = 0L;
     private long expiryTimeMs = 0L;
+    private long pickupDeadlineMs = 0L;
     private double latitude = 0.0;
     private double longitude = 0.0;
+    private String resolvedCity = "";
     private boolean isSubmitting = false;
 
     private final ActivityResultLauncher<String> galleryLauncher =
@@ -130,6 +134,13 @@ public class AddEditDonationActivity extends AppCompatActivity {
                         binding.etAddress.setText(pickedAddr);
                         binding.tilAddress.setError(null);
                     }
+                    if (latitude != 0.0 || longitude != 0.0) {
+                        MapUtil.reverseGeocodeWithCity(this, latitude, longitude, (addr, city) -> {
+                            if (city != null && !city.isEmpty()) {
+                                resolvedCity = city;
+                            }
+                        });
+                    }
                     updateCoordsDisplay();
                 }
             });
@@ -151,6 +162,8 @@ public class AddEditDonationActivity extends AppCompatActivity {
         binding.btnSubmitDonation.setText(isEditMode ? R.string.btn_update_donation : R.string.btn_post_donation);
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
+        setupDropdowns();
+
         if (savedInstanceState != null) {
             restoreState(savedInstanceState);
         } else if (isEditMode) {
@@ -160,12 +173,25 @@ public class AddEditDonationActivity extends AppCompatActivity {
         setupListeners();
     }
 
+    private void setupDropdowns() {
+        ArrayAdapter<String> categoryAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_list_item_1, Constants.FOOD_CATEGORIES);
+        binding.actvFoodCategory.setAdapter(categoryAdapter);
+        binding.actvFoodCategory.setText(Constants.FOOD_CATEGORIES[0], false);
+
+        ArrayAdapter<String> unitAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_list_item_1, Constants.QUANTITY_UNITS);
+        binding.actvUnit.setAdapter(unitAdapter);
+        binding.actvUnit.setText(Constants.QUANTITY_UNITS[4], false);
+    }
+
     private void restoreState(Bundle savedInstanceState) {
         selectedImageUri = ImageFileUtil.getParcelableUri(savedInstanceState, STATE_IMAGE_URI);
         pendingCameraUri = ImageFileUtil.getParcelableUri(savedInstanceState, STATE_CAMERA_URI);
         existingImageUrl = savedInstanceState.getString(STATE_EXISTING_URL);
         packedTimeMs = savedInstanceState.getLong(STATE_PACKED_MS, 0L);
         expiryTimeMs = savedInstanceState.getLong(STATE_EXPIRY_MS, 0L);
+        pickupDeadlineMs = savedInstanceState.getLong(STATE_DEADLINE_MS, 0L);
         latitude = savedInstanceState.getDouble(STATE_LAT, 0.0);
         longitude = savedInstanceState.getDouble(STATE_LNG, 0.0);
 
@@ -180,6 +206,9 @@ public class AddEditDonationActivity extends AppCompatActivity {
         if (expiryTimeMs > 0L) {
             binding.btnExpiryTime.setText(DateUtil.formatMillis(expiryTimeMs));
         }
+        if (pickupDeadlineMs > 0L) {
+            binding.btnPickupDeadline.setText(DateUtil.formatMillis(pickupDeadlineMs));
+        }
         updateCoordsDisplay();
     }
 
@@ -190,8 +219,9 @@ public class AddEditDonationActivity extends AppCompatActivity {
         DialogUtil.clearErrorOnType(binding.tilAddress, binding.etAddress);
 
         DialogUtil.setSafeOnClickListener(binding.layoutUploadPhoto, v -> showImageSourcePicker());
-        DialogUtil.setSafeOnClickListener(binding.btnPackedTime, v -> pickDateTime(true));
-        DialogUtil.setSafeOnClickListener(binding.btnExpiryTime, v -> pickDateTime(false));
+        DialogUtil.setSafeOnClickListener(binding.btnPackedTime, v -> pickDateTime(0));
+        DialogUtil.setSafeOnClickListener(binding.btnExpiryTime, v -> pickDateTime(1));
+        DialogUtil.setSafeOnClickListener(binding.btnPickupDeadline, v -> pickDateTime(2));
         DialogUtil.setSafeOnClickListener(binding.btnUseCurrentLocation, v -> requestLocationAndFetch());
         DialogUtil.setSafeOnClickListener(binding.btnPickOnMap, v -> openMapPicker());
         DialogUtil.setSafeOnClickListener(binding.btnSubmitDonation, v -> attemptSubmit());
@@ -224,8 +254,11 @@ public class AddEditDonationActivity extends AppCompatActivity {
 
         binding.etTitle.setText(donation.getTitle());
         binding.etDescription.setText(donation.getDescription());
-        binding.etQuantity.setText(String.valueOf(donation.getQuantity()));
+        binding.etQuantity.setText(String.valueOf(donation.getEffectiveTotalQuantity()));
         binding.etAddress.setText(donation.getAddress());
+        binding.actvFoodCategory.setText(donation.getEffectiveCategory(), false);
+        binding.actvUnit.setText(donation.getEffectiveUnit(), false);
+        resolvedCity = donation.getCity() != null ? donation.getCity() : "";
 
         if (Constants.FOOD_TYPE_NON_VEG.equals(donation.getFoodType())) {
             binding.chipNonVeg.setChecked(true);
@@ -241,6 +274,11 @@ public class AddEditDonationActivity extends AppCompatActivity {
             expiryTimeMs = donation.getExpiryTime().toDate().getTime();
             binding.btnExpiryTime.setText(DateUtil.formatMillis(expiryTimeMs));
         }
+        if (donation.getPickupDeadline() != null) {
+            pickupDeadlineMs = donation.getPickupDeadline().toDate().getTime();
+            binding.btnPickupDeadline.setText(DateUtil.formatMillis(pickupDeadlineMs));
+        }
+        binding.switchMarkUrgent.setChecked(donation.isUrgent());
 
         latitude = donation.getLatitude();
         longitude = donation.getLongitude();
@@ -306,13 +344,22 @@ public class AddEditDonationActivity extends AppCompatActivity {
                 .into(binding.ivFoodPreview);
     }
 
-    private void pickDateTime(boolean isPackedTime) {
-        long initialSelection = isPackedTime
-                ? (packedTimeMs > 0 ? packedTimeMs : MaterialDatePicker.todayInUtcMilliseconds())
-                : (expiryTimeMs > 0 ? expiryTimeMs : MaterialDatePicker.todayInUtcMilliseconds());
+    private void pickDateTime(int pickerMode) {
+        long initialSelection;
+        int titleRes;
+        if (pickerMode == 0) {
+            initialSelection = packedTimeMs > 0 ? packedTimeMs : MaterialDatePicker.todayInUtcMilliseconds();
+            titleRes = R.string.label_packed_time;
+        } else if (pickerMode == 2) {
+            initialSelection = pickupDeadlineMs > 0 ? pickupDeadlineMs : MaterialDatePicker.todayInUtcMilliseconds();
+            titleRes = R.string.label_pickup_deadline;
+        } else {
+            initialSelection = expiryTimeMs > 0 ? expiryTimeMs : MaterialDatePicker.todayInUtcMilliseconds();
+            titleRes = R.string.label_expiry_time;
+        }
 
         MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
-                .setTitleText(isPackedTime ? R.string.label_packed_time : R.string.label_expiry_time)
+                .setTitleText(titleRes)
                 .setSelection(initialSelection)
                 .build();
 
@@ -321,9 +368,11 @@ public class AddEditDonationActivity extends AppCompatActivity {
             utcCal.setTimeInMillis(utcSelection);
 
             Calendar existing = Calendar.getInstance();
-            if (isPackedTime && packedTimeMs > 0) {
+            if (pickerMode == 0 && packedTimeMs > 0) {
                 existing.setTimeInMillis(packedTimeMs);
-            } else if (!isPackedTime && expiryTimeMs > 0) {
+            } else if (pickerMode == 2 && pickupDeadlineMs > 0) {
+                existing.setTimeInMillis(pickupDeadlineMs);
+            } else if (pickerMode == 1 && expiryTimeMs > 0) {
                 existing.setTimeInMillis(expiryTimeMs);
             }
 
@@ -331,7 +380,7 @@ public class AddEditDonationActivity extends AppCompatActivity {
                     .setTimeFormat(TimeFormat.CLOCK_12H)
                     .setHour(existing.get(Calendar.HOUR_OF_DAY))
                     .setMinute(existing.get(Calendar.MINUTE))
-                    .setTitleText(isPackedTime ? R.string.label_packed_time : R.string.label_expiry_time)
+                    .setTitleText(titleRes)
                     .build();
 
             timePicker.addOnPositiveButtonClickListener(v -> {
@@ -347,10 +396,13 @@ public class AddEditDonationActivity extends AppCompatActivity {
                 localCal.set(Calendar.MILLISECOND, 0);
 
                 long selectedMillis = localCal.getTimeInMillis();
-                if (isPackedTime) {
+                if (pickerMode == 0) {
                     packedTimeMs = selectedMillis;
                     binding.btnPackedTime.setText(DateUtil.formatMillis(packedTimeMs));
                     binding.tvPackedTimeError.setVisibility(View.GONE);
+                } else if (pickerMode == 2) {
+                    pickupDeadlineMs = selectedMillis;
+                    binding.btnPickupDeadline.setText(DateUtil.formatMillis(pickupDeadlineMs));
                 } else {
                     expiryTimeMs = selectedMillis;
                     binding.btnExpiryTime.setText(DateUtil.formatMillis(expiryTimeMs));
@@ -397,6 +449,22 @@ public class AddEditDonationActivity extends AppCompatActivity {
                         updateCoordsDisplay();
                         reverseGeocode(latitude, longitude);
                     } else {
+                        fallbackToLastLocation();
+                    }
+                })
+                .addOnFailureListener(e -> fallbackToLastLocation());
+    }
+
+    @SuppressLint("MissingPermission")
+    private void fallbackToLastLocation() {
+        fusedLocationClient.getLastLocation()
+                .addOnSuccessListener(lastLoc -> {
+                    if (lastLoc != null) {
+                        latitude = lastLoc.getLatitude();
+                        longitude = lastLoc.getLongitude();
+                        updateCoordsDisplay();
+                        reverseGeocode(latitude, longitude);
+                    } else {
                         showLoading(false, null);
                         DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.msg_location_fetch_failed));
                     }
@@ -408,11 +476,14 @@ public class AddEditDonationActivity extends AppCompatActivity {
     }
 
     private void reverseGeocode(double lat, double lng) {
-        MapUtil.reverseGeocode(this, lat, lng, addressLine -> {
+        MapUtil.reverseGeocodeWithCity(this, lat, lng, (addressLine, city) -> {
             showLoading(false, null);
             if (addressLine != null && !addressLine.isEmpty()) {
                 binding.etAddress.setText(addressLine);
                 binding.tilAddress.setError(null);
+            }
+            if (city != null && !city.isEmpty()) {
+                resolvedCity = city;
             }
             DialogUtil.showSuccessSnackbar(binding.getRoot(), getString(R.string.msg_location_fetched));
         });
@@ -492,14 +563,32 @@ public class AddEditDonationActivity extends AppCompatActivity {
         String foodType = binding.chipNonVeg.isChecked()
                 ? Constants.FOOD_TYPE_NON_VEG
                 : Constants.FOOD_TYPE_VEG;
+        String category = getTrimmed(binding.actvFoodCategory.getText());
+        if (category.isEmpty()) {
+            category = Constants.FOOD_CATEGORIES[0];
+        }
+        String unit = getTrimmed(binding.actvUnit.getText());
+        if (unit.isEmpty()) {
+            unit = Constants.QUANTITY_UNITS[4];
+        }
+        int totalQty = Integer.parseInt(quantityStr);
 
         Donation donation = existingDonation != null ? existingDonation : new Donation();
         donation.setTitle(title);
         donation.setDescription(description);
         donation.setFoodType(foodType);
-        donation.setQuantity(Integer.parseInt(quantityStr));
+        donation.setFoodCategory(category);
+        donation.setQuantity(totalQty);
+        donation.setTotalQuantity(totalQty);
+        donation.setAvailableQuantity(totalQty);
+        donation.setUnit(unit);
+        donation.setCity(resolvedCity);
         donation.setPackedTime(new Timestamp(new Date(packedTimeMs)));
         donation.setExpiryTime(new Timestamp(new Date(expiryTimeMs)));
+        if (pickupDeadlineMs > 0L) {
+            donation.setPickupDeadline(new Timestamp(new Date(pickupDeadlineMs)));
+        }
+        donation.setUrgent(binding.switchMarkUrgent.isChecked());
         donation.setAddress(address);
         donation.setLatitude(latitude);
         donation.setLongitude(longitude);
@@ -577,6 +666,7 @@ public class AddEditDonationActivity extends AppCompatActivity {
         outState.putString(STATE_EXISTING_URL, existingImageUrl);
         outState.putLong(STATE_PACKED_MS, packedTimeMs);
         outState.putLong(STATE_EXPIRY_MS, expiryTimeMs);
+        outState.putLong(STATE_DEADLINE_MS, pickupDeadlineMs);
         outState.putDouble(STATE_LAT, latitude);
         outState.putDouble(STATE_LNG, longitude);
     }

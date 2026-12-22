@@ -13,6 +13,7 @@ import com.foodconnect.app.databinding.ActivityDonorDashboardBinding;
 import com.foodconnect.app.fragments.DonorDonationListFragment;
 import com.foodconnect.app.fragments.DonorDonationsFragment;
 import com.foodconnect.app.fragments.ProfileFragment;
+import com.foodconnect.app.services.ExpiryMonitorJobService;
 import com.foodconnect.app.utils.NotificationHelper;
 
 /**
@@ -38,6 +39,7 @@ public class DonorDashboardActivity extends AppCompatActivity {
 
         NotificationHelper.initDashboardNotifications(
                 this, binding.toolbar, notificationPermissionLauncher);
+        ExpiryMonitorJobService.schedulePeriodicCheck(this);
 
         if (savedInstanceState != null) {
             selectedNavItemId = savedInstanceState.getInt(STATE_SELECTED_NAV, R.id.nav_donor_donations);

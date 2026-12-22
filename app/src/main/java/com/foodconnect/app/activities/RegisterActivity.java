@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -89,6 +90,11 @@ public class RegisterActivity extends AppCompatActivity {
         authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
         loadingDialog = DialogUtil.createLoadingDialog(this, getString(R.string.loading_creating_account));
 
+        ArrayAdapter<String> bizAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_list_item_1, Constants.BUSINESS_TYPES);
+        binding.actvBusinessType.setAdapter(bizAdapter);
+        binding.actvBusinessType.setText(Constants.BUSINESS_TYPES[0], false);
+
         if (savedInstanceState != null) {
             selectedRole = savedInstanceState.getString(STATE_ROLE);
             selectedCertificateUri = ImageFileUtil.getParcelableUri(savedInstanceState, STATE_CERT_URI);
@@ -111,6 +117,14 @@ public class RegisterActivity extends AppCompatActivity {
         binding.cardRoleDonor.setOnClickListener(v -> selectRole(Constants.ROLE_DONOR));
         binding.cardRoleNgo.setOnClickListener(v -> selectRole(Constants.ROLE_NGO));
         binding.cardRoleReceiver.setOnClickListener(v -> selectRole(Constants.ROLE_RECEIVER));
+        binding.chipGroupDonorType.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            boolean isBusiness = checkedIds.contains(R.id.chipDonorBusiness);
+            binding.layoutBusinessFields.setVisibility(isBusiness ? View.VISIBLE : View.GONE);
+            if (!isBusiness) {
+                binding.tilBusinessName.setError(null);
+                binding.tilBusinessAddress.setError(null);
+            }
+        });
 
         DialogUtil.setSafeOnClickListener(binding.layoutUploadCertificate, v -> showImageSourcePicker());
         DialogUtil.setSafeOnClickListener(binding.btnRegister, v -> attemptRegistration());
@@ -119,6 +133,8 @@ public class RegisterActivity extends AppCompatActivity {
         DialogUtil.clearErrorOnType(binding.tilEmail, binding.etEmail);
         DialogUtil.clearErrorOnType(binding.tilPhone, binding.etPhone);
         DialogUtil.clearErrorOnType(binding.tilRegNo, binding.etRegNo);
+        DialogUtil.clearErrorOnType(binding.tilBusinessName, binding.etBusinessName);
+        DialogUtil.clearErrorOnType(binding.tilBusinessAddress, binding.etBusinessAddress);
         DialogUtil.clearErrorOnType(binding.tilPassword, binding.etPassword);
         DialogUtil.clearErrorOnType(binding.tilConfirmPassword, binding.etConfirmPassword);
     }
@@ -137,6 +153,12 @@ public class RegisterActivity extends AppCompatActivity {
         styleRoleCard(binding.cardRoleDonor, isDonor);
         styleRoleCard(binding.cardRoleNgo, isNgo);
         styleRoleCard(binding.cardRoleReceiver, isReceiver);
+
+        binding.layoutDonorType.setVisibility(isDonor ? View.VISIBLE : View.GONE);
+        if (!isDonor) {
+            binding.tilBusinessName.setError(null);
+            binding.tilBusinessAddress.setError(null);
+        }
 
         binding.layoutNgoVerification.setVisibility(isNgo ? View.VISIBLE : View.GONE);
         if (!isNgo) {
@@ -235,6 +257,19 @@ public class RegisterActivity extends AppCompatActivity {
         binding.tilPhone.setError(phoneErr);
         if (phoneErr != null) hasError = true;
 
+        if (Constants.ROLE_DONOR.equals(selectedRole) && binding.chipDonorBusiness.isChecked()) {
+            String bizName = getTrimmedText(binding.etBusinessName.getText());
+            String bizNameErr = Validator.validateNonEmptyText(
+                    this, bizName, R.string.error_business_name_required);
+            binding.tilBusinessName.setError(bizNameErr);
+            if (bizNameErr != null) hasError = true;
+
+            String bizAddr = getTrimmedText(binding.etBusinessAddress.getText());
+            String bizAddrErr = Validator.validateAddress(this, bizAddr);
+            binding.tilBusinessAddress.setError(bizAddrErr);
+            if (bizAddrErr != null) hasError = true;
+        }
+
         if (Constants.ROLE_NGO.equals(selectedRole)) {
             String regErr = Validator.validateRegNo(this, regNo);
             binding.tilRegNo.setError(regErr);
@@ -273,8 +308,30 @@ public class RegisterActivity extends AppCompatActivity {
         newUser.setAddress("");
         newUser.setPhotoUrl("");
         newUser.setFcmToken("");
+        newUser.setVerificationStatus(Constants.VERIFICATION_NONE);
+        newUser.setVerificationBadge("");
+
+        if (Constants.ROLE_DONOR.equals(selectedRole)) {
+            boolean isBusiness = binding.chipDonorBusiness.isChecked();
+            newUser.setDonorType(isBusiness ? Constants.DONOR_TYPE_BUSINESS : Constants.DONOR_TYPE_INDIVIDUAL);
+            if (isBusiness) {
+                String bizName = getTrimmedText(binding.etBusinessName.getText());
+                String bizType = getTrimmedText(binding.actvBusinessType.getText());
+                String bizAddr = getTrimmedText(binding.etBusinessAddress.getText());
+                String bizDesc = getTrimmedText(binding.etBusinessDesc.getText());
+                newUser.setBusinessName(bizName);
+                newUser.setBusinessType(bizType.isEmpty() ? Constants.BUSINESS_TYPES[0] : bizType);
+                newUser.setBusinessAddress(bizAddr);
+                newUser.setBusinessDescription(bizDesc);
+                newUser.setAddress(bizAddr);
+            }
+        } else {
+            newUser.setDonorType("");
+        }
+
         if (Constants.ROLE_NGO.equals(selectedRole)) {
             newUser.setRegNo(regNo);
+            newUser.setVerificationStatus(Constants.VERIFICATION_PENDING);
         } else {
             newUser.setRegNo("");
             newUser.setCertificateUrl("");

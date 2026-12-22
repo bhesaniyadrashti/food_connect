@@ -77,7 +77,13 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
             Context context = binding.getRoot().getContext();
             binding.tvNotifTitle.setText(notification.getTitle());
             binding.tvNotifMessage.setText(notification.getMessage());
-            binding.tvNotifTime.setText(DateUtil.getRelativeTimeAgo(notification.getCreatedAt()));
+            String rel = DateUtil.getRelativeTimeAgo(notification.getCreatedAt());
+            String exact = DateUtil.formatTimestamp(notification.getCreatedAt());
+            String timeLine = exact.isEmpty() ? rel : (rel.isEmpty() ? exact : rel + " • " + exact);
+            if (notification.getDonationId() != null && !notification.getDonationId().isEmpty()) {
+                timeLine = timeLine + "  •  Tap for food details";
+            }
+            binding.tvNotifTime.setText(timeLine);
             binding.ivTypeIcon.setImageResource(resolveTypeIcon(notification.getType()));
 
             boolean isUnread = !notification.isRead();
@@ -94,11 +100,18 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
             if (Constants.NOTIF_TYPE_NEW_DONATION.equals(type)) {
                 return R.drawable.ic_food_logo;
             }
+            if (Constants.NOTIF_TYPE_URGENT_EXPIRY.equals(type)
+                    || Constants.NOTIF_TYPE_CRITICAL_EXPIRY.equals(type)
+                    || Constants.NOTIF_TYPE_EXPIRY_SOON.equals(type)
+                    || Constants.NOTIF_TYPE_FOOD_EXPIRED.equals(type)) {
+                return R.drawable.ic_time;
+            }
             if (Constants.NOTIF_TYPE_DONATION_ACCEPTED.equals(type)
                     || Constants.NOTIF_TYPE_DONATION_STATUS.equals(type)) {
                 return R.drawable.ic_pickup;
             }
-            if (Constants.NOTIF_TYPE_NGO_APPROVAL.equals(type)) {
+            if (Constants.NOTIF_TYPE_NGO_APPROVAL.equals(type)
+                    || Constants.NOTIF_TYPE_VERIFICATION_UPDATE.equals(type)) {
                 return R.drawable.ic_verified;
             }
             return R.drawable.ic_notifications;

@@ -1,11 +1,13 @@
 package com.foodconnect.app.models;
 
+import com.foodconnect.app.utils.Constants;
 import com.google.firebase.Timestamp;
+import com.google.firebase.firestore.Exclude;
 import com.google.firebase.firestore.PropertyName;
 
 /**
- * Firestore model representing a user in the `users/{uid}` collection.
- * Supports DONOR, NGO, and ADMIN roles.
+ * Firestore model representing a user in `users/{uid}` across
+ * DONOR (Individual or Business), NGO, RECEIVER, and ADMIN roles.
  */
 public class User {
     private String uid;
@@ -27,6 +29,32 @@ public class User {
     private String rejectionReason;
     private double latitude;
     private double longitude;
+    private String city;
+
+    // Donor Identity (Individual vs Hotel/Restaurant/Business)
+    private String donorType;
+    private String businessName;
+    private String businessType;
+    private String businessDescription;
+    private String businessAddress;
+    private String businessLogoUrl;
+
+    // Verification Badges & Organic Metrics
+    private String verificationBadge;
+    private String verificationStatus;
+    private double averageRating;
+    private int totalReviews;
+    private int totalDonations;
+    private int completedDonations;
+    private int totalQuantityDonated;
+    private boolean featured;
+
+    // Optional rich profile & demo tagging fields
+    private String description;
+    private String openingHours;
+    private String serviceArea;
+    private boolean demo;
+    private String demoBatchId;
 
     /**
      * Required empty constructor for Firestore deserialization.
@@ -49,6 +77,47 @@ public class User {
         this.createdAt = createdAt;
         this.regNo = "";
         this.certificateUrl = "";
+        this.donorType = Constants.DONOR_TYPE_INDIVIDUAL;
+        this.businessName = "";
+        this.businessType = "";
+        this.businessDescription = "";
+        this.businessAddress = "";
+        this.businessLogoUrl = "";
+        this.verificationBadge = "";
+        this.verificationStatus = Constants.VERIFICATION_NONE;
+        this.city = "";
+    }
+
+    @Exclude
+    public String getDisplayIdentity() {
+        if (Constants.ROLE_DONOR.equals(role)
+                && Constants.DONOR_TYPE_BUSINESS.equals(donorType)
+                && businessName != null && !businessName.trim().isEmpty()) {
+            return businessName.trim();
+        }
+        return name != null ? name : "";
+    }
+
+    @Exclude
+    public boolean isBusinessDonor() {
+        return Constants.ROLE_DONOR.equals(role)
+                && Constants.DONOR_TYPE_BUSINESS.equals(donorType);
+    }
+
+    @Exclude
+    public String getEffectiveAvatarUrl() {
+        if (isBusinessDonor() && businessLogoUrl != null && !businessLogoUrl.isEmpty()) {
+            return businessLogoUrl;
+        }
+        return photoUrl != null ? photoUrl : "";
+    }
+
+    @Exclude
+    public String getEffectiveAddress() {
+        if (isBusinessDonor() && businessAddress != null && !businessAddress.trim().isEmpty()) {
+            return businessAddress.trim();
+        }
+        return address != null ? address : "";
     }
 
     public String getUid() {
@@ -189,5 +258,167 @@ public class User {
 
     public void setLongitude(double longitude) {
         this.longitude = longitude;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getDonorType() {
+        return donorType;
+    }
+
+    public void setDonorType(String donorType) {
+        this.donorType = donorType;
+    }
+
+    public String getBusinessName() {
+        return businessName;
+    }
+
+    public void setBusinessName(String businessName) {
+        this.businessName = businessName;
+    }
+
+    public String getBusinessType() {
+        return businessType;
+    }
+
+    public void setBusinessType(String businessType) {
+        this.businessType = businessType;
+    }
+
+    public String getBusinessDescription() {
+        return businessDescription;
+    }
+
+    public void setBusinessDescription(String businessDescription) {
+        this.businessDescription = businessDescription;
+    }
+
+    public String getBusinessAddress() {
+        return businessAddress;
+    }
+
+    public void setBusinessAddress(String businessAddress) {
+        this.businessAddress = businessAddress;
+    }
+
+    public String getBusinessLogoUrl() {
+        return businessLogoUrl;
+    }
+
+    public void setBusinessLogoUrl(String businessLogoUrl) {
+        this.businessLogoUrl = businessLogoUrl;
+    }
+
+    public String getVerificationBadge() {
+        return verificationBadge;
+    }
+
+    public void setVerificationBadge(String verificationBadge) {
+        this.verificationBadge = verificationBadge;
+    }
+
+    public String getVerificationStatus() {
+        return verificationStatus;
+    }
+
+    public void setVerificationStatus(String verificationStatus) {
+        this.verificationStatus = verificationStatus;
+    }
+
+    public double getAverageRating() {
+        return averageRating;
+    }
+
+    public void setAverageRating(double averageRating) {
+        this.averageRating = averageRating;
+    }
+
+    public int getTotalReviews() {
+        return totalReviews;
+    }
+
+    public void setTotalReviews(int totalReviews) {
+        this.totalReviews = totalReviews;
+    }
+
+    public int getTotalDonations() {
+        return totalDonations;
+    }
+
+    public void setTotalDonations(int totalDonations) {
+        this.totalDonations = totalDonations;
+    }
+
+    public int getCompletedDonations() {
+        return completedDonations;
+    }
+
+    public void setCompletedDonations(int completedDonations) {
+        this.completedDonations = completedDonations;
+    }
+
+    public int getTotalQuantityDonated() {
+        return totalQuantityDonated;
+    }
+
+    public void setTotalQuantityDonated(int totalQuantityDonated) {
+        this.totalQuantityDonated = totalQuantityDonated;
+    }
+
+    public boolean isFeatured() {
+        return featured;
+    }
+
+    public void setFeatured(boolean featured) {
+        this.featured = featured;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getOpeningHours() {
+        return openingHours;
+    }
+
+    public void setOpeningHours(String openingHours) {
+        this.openingHours = openingHours;
+    }
+
+    public String getServiceArea() {
+        return serviceArea;
+    }
+
+    public void setServiceArea(String serviceArea) {
+        this.serviceArea = serviceArea;
+    }
+
+    @PropertyName("isDemo")
+    public boolean isDemo() {
+        return demo;
+    }
+
+    @PropertyName("isDemo")
+    public void setDemo(boolean demo) {
+        this.demo = demo;
+    }
+
+    public String getDemoBatchId() {
+        return demoBatchId;
+    }
+
+    public void setDemoBatchId(String demoBatchId) {
+        this.demoBatchId = demoBatchId;
     }
 }

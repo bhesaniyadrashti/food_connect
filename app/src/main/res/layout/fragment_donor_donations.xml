@@ -10,13 +10,23 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnOpenImpactDashboard"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="4dp"
+            android:text="@string/btn_view_impact" />
+
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tabLayoutDonations"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/md_theme_surface"
             app:tabIndicatorColor="@color/md_theme_primary"
-            app:tabMode="fixed"
+            app:tabMode="scrollable"
             app:tabSelectedTextColor="@color/md_theme_primary"
             app:tabTextColor="@color/color_text_secondary" />
 

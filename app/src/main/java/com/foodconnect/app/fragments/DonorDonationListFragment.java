@@ -30,14 +30,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reusable list fragment displaying a filtered slice of the Donor's donations
- * (Active, Completed, Expired, or History).
+ * Filtered list fragment displaying Donor donations across all 7 status sections and full History.
  */
 public class DonorDonationListFragment extends Fragment implements DonorDonationAdapter.OnDonationActionListener {
 
     public static final String MODE_ACTIVE = "ACTIVE";
+    public static final String MODE_PENDING_REQUESTS = "PENDING_REQUESTS";
+    public static final String MODE_ACCEPTED = "ACCEPTED";
+    public static final String MODE_PARTIALLY_ACCEPTED = "PARTIALLY_ACCEPTED";
     public static final String MODE_COMPLETED = "COMPLETED";
     public static final String MODE_EXPIRED = "EXPIRED";
+    public static final String MODE_CANCELLED = "CANCELLED";
     public static final String MODE_HISTORY = "HISTORY";
     private static final String ARG_MODE = "arg_mode";
 
@@ -122,9 +125,33 @@ public class DonorDonationListFragment extends Fragment implements DonorDonation
             String status = d.getStatus();
             switch (mode) {
                 case MODE_ACTIVE:
-                    if (Constants.STATUS_AVAILABLE.equals(status)
-                            || Constants.STATUS_ACCEPTED.equals(status)
+                    if (!Constants.STATUS_COMPLETED.equals(status)
+                            && !Constants.STATUS_EXPIRED.equals(status)
+                            && !Constants.STATUS_CANCELLED.equals(status)) {
+                        filtered.add(d);
+                    }
+                    break;
+                case MODE_PENDING_REQUESTS:
+                    if (d.getPendingRequestCount() > 0
+                            || Constants.STATUS_REQUEST_RECEIVED.equals(status)) {
+                        filtered.add(d);
+                    }
+                    break;
+                case MODE_ACCEPTED:
+                    if (Constants.STATUS_ACCEPTED.equals(status)
+                            || Constants.STATUS_FULLY_RESERVED.equals(status)
+                            || Constants.STATUS_PICKUP_SCHEDULED.equals(status)
                             || Constants.STATUS_PICKED_UP.equals(status)) {
+                        filtered.add(d);
+                    }
+                    break;
+                case MODE_PARTIALLY_ACCEPTED:
+                    if (Constants.STATUS_PARTIALLY_RESERVED.equals(status)
+                            || (d.getEffectiveReservedQuantity() > 0
+                            && d.getEffectiveAvailableQuantity() > 0
+                            && !Constants.STATUS_EXPIRED.equals(status)
+                            && !Constants.STATUS_CANCELLED.equals(status)
+                            && !Constants.STATUS_COMPLETED.equals(status))) {
                         filtered.add(d);
                     }
                     break;
@@ -134,17 +161,19 @@ public class DonorDonationListFragment extends Fragment implements DonorDonation
                     }
                     break;
                 case MODE_EXPIRED:
-                    if (Constants.STATUS_EXPIRED.equals(status)
-                            || Constants.STATUS_CANCELLED.equals(status)) {
+                    if (Constants.STATUS_EXPIRED.equals(status)) {
+                        filtered.add(d);
+                    }
+                    break;
+                case MODE_CANCELLED:
+                    if (Constants.STATUS_CANCELLED.equals(status)) {
                         filtered.add(d);
                     }
                     break;
                 case MODE_HISTORY:
-                    if (Constants.STATUS_COMPLETED.equals(status)
-                            || Constants.STATUS_EXPIRED.equals(status)
-                            || Constants.STATUS_CANCELLED.equals(status)) {
-                        filtered.add(d);
-                    }
+                default:
+                    // Complete donation history (all donations newest first, including completed & expired)
+                    filtered.add(d);
                     break;
             }
         }
@@ -156,11 +185,23 @@ public class DonorDonationListFragment extends Fragment implements DonorDonation
         if (isEmpty) {
             int msgRes;
             switch (mode) {
+                case MODE_PENDING_REQUESTS:
+                    msgRes = R.string.empty_donations_pending;
+                    break;
+                case MODE_ACCEPTED:
+                    msgRes = R.string.empty_donations_accepted;
+                    break;
+                case MODE_PARTIALLY_ACCEPTED:
+                    msgRes = R.string.empty_donations_partial;
+                    break;
                 case MODE_COMPLETED:
                     msgRes = R.string.empty_donations_completed;
                     break;
                 case MODE_EXPIRED:
                     msgRes = R.string.empty_donations_expired;
+                    break;
+                case MODE_CANCELLED:
+                    msgRes = R.string.empty_donations_cancelled;
                     break;
                 case MODE_HISTORY:
                     msgRes = R.string.empty_donor_history;
@@ -213,25 +254,8 @@ public class DonorDonationListFragment extends Fragment implements DonorDonation
 
     @Override
     public void onRateNgoClick(Donation donation) {
-        DonorActionHelper.showRateNgoDialog(requireContext(), (rating, review) -> {
-            if (!NetworkUtil.isNetworkAvailable(requireContext())) {
-                DialogUtil.showErrorSnackbar(binding.getRoot(), getString(R.string.error_no_internet));
-                return;
-            }
-            donorViewModel.rateNgo(donation.getId(), rating, review).observe(getViewLifecycleOwner(), res -> {
-                if (res.status == Resource.Status.LOADING) {
-                    if (!loadingDialog.isShowing() && isAdded()) loadingDialog.show();
-                } else {
-                    if (loadingDialog.isShowing()) loadingDialog.dismiss();
-                    if (res.status == Resource.Status.SUCCESS) {
-                        DialogUtil.showSuccessSnackbar(binding.getRoot(), getString(R.string.msg_ngo_rated));
-                    } else if (res.status == Resource.Status.ERROR) {
-                        DialogUtil.showErrorSnackbar(binding.getRoot(),
-                                res.message != null ? res.message : getString(R.string.error_generic));
-                    }
-                }
-            });
-        });
+        // Ratings are handled per completed FoodRequest inside DonorDonationDetailActivity
+        onItemClick(donation);
     }
 
     @Override
